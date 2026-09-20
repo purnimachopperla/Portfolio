@@ -205,9 +205,16 @@ export function Hero() {
         </div>
 
         {/* Right: holographic portrait card */}
+        {/*
+          Shown on every size. It used to be `hidden lg:block`, so the one
+          thing a recruiter most wants to see was absent on phones — which is
+          where most of this site's traffic will land. `order-first` puts her
+          face above the headline on mobile and leaves the desktop two-column
+          layout untouched.
+        */}
         <div
           data-hero-portrait
-          className="relative mx-auto hidden w-full max-w-xs lg:block"
+          className="relative order-first mx-auto w-full max-w-[13rem] sm:max-w-[15rem] lg:order-none lg:max-w-xs"
         >
           <ProfileCard className="relative rounded-[2rem]">
             {/* Rotating ring */}
@@ -221,14 +228,17 @@ export function Hero() {
                 alt={`Portrait of ${profile.name}`}
                 fill
                 priority
-                sizes="(max-width: 1024px) 0px, 320px"
+                /* `(max-width: 1024px) 0px` told the browser the image was
+                   zero pixels wide on mobile, so it picked the smallest
+                   candidate in the srcset. Real widths, per breakpoint. */
+                sizes="(max-width: 640px) 208px, (max-width: 1024px) 240px, 320px"
                 className="object-cover"
               />
             </div>
           </ProfileCard>
 
           {/* CGPA marker — outside the tilt layer so it stays legible. */}
-          <div className="absolute -bottom-5 -left-5 z-30 rounded-2xl border border-border bg-surface px-4 py-3 shadow-xl">
+          <div className="absolute -bottom-4 -left-2 z-30 rounded-2xl border border-border bg-surface px-3.5 py-2.5 shadow-xl lg:-bottom-5 lg:-left-5 lg:px-4 lg:py-3">
             <p className="font-display text-2xl font-semibold text-accent">
               {profile.cgpa}
             </p>

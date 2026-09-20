@@ -64,7 +64,7 @@ export default function AboutPage() {
           </div>
 
           {/* Portrait */}
-          <ScrollReveal className="mx-auto hidden w-full max-w-xs lg:block">
+          <ScrollReveal className="mx-auto w-full max-w-[14rem] sm:max-w-xs">
             <Parallax speed={-0.08}>
               <ImageReveal className="overflow-hidden rounded-[2rem]">
               <ProfileCard className="relative aspect-[1140/1380] overflow-hidden rounded-[2rem] border border-border bg-surface shadow-2xl">
@@ -72,7 +72,7 @@ export default function AboutPage() {
                   src={profileImage}
                   alt={`Portrait of ${profile.name}`}
                   fill
-                  sizes="(max-width: 1024px) 0px, 320px"
+                  sizes="(max-width: 640px) 224px, (max-width: 1024px) 260px, 320px"
                   className="object-cover"
                 />
               </ProfileCard>
