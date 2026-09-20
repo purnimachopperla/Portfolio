@@ -47,9 +47,11 @@ export function Navbar() {
       >
         <Magnetic strength={0.3}>
           <Link href="/" className="group flex items-center">
-            <Wordmark>
-              <span className="hidden sm:inline">{siteConfig.shortName}</span>
-            </Wordmark>
+            {/* The name is shown at every width. It used to be
+                `hidden sm:inline`, which left a phone header carrying a bare
+                moon and nothing to say whose site this is — the one place a
+                wordmark actually earns its keep. */}
+            <Wordmark>{siteConfig.shortName}</Wordmark>
           </Link>
         </Magnetic>
 
