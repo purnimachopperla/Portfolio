@@ -77,7 +77,7 @@ The site should feel modern, animated, and interactive — not a static resume p
 
 ### 4.4 Contact
 - Email: chopperlapurnima@gmail.com (recommend routing through a contact form + Brevo rather than displaying raw mailto/phone publicly)
-- Phone: +91 8919485389 (recommend **not** displaying publicly; keep for personal records/resume PDF only)
+- Phone: _redacted — kept out of version control_ (recommend **not** displaying publicly; keep for personal records/resume PDF only)
 
 ### 4.5 Certifications
 - To be stored in a **Cloudflare R2 bucket**; links to be supplied later and added to a `certifications.json` config file that the frontend reads to render a certifications gallery.
