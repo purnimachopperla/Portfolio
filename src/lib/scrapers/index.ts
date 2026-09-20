@@ -18,12 +18,15 @@ export async function getAllStats(force = false): Promise<StatsResponse> {
     return cache.data;
   }
 
+  // `force` has to reach the scrapers, not just skip the cache above them:
+  // each one's own fetch is cached by Next, so without this a refresh
+  // re-parses the same stale upstream response and nothing changes.
   const platforms = await Promise.all([
-    getGithubStats(),
-    getLeetcodeStats(),
-    getCodechefStats(),
-    getGfgStats(),
-    getHackerrankStats(),
+    getGithubStats(force),
+    getLeetcodeStats(force),
+    getCodechefStats(force),
+    getGfgStats(force),
+    getHackerrankStats(force),
   ]);
 
   // Aggregate total problems solved across platforms (best-effort).

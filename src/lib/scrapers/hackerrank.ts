@@ -1,4 +1,5 @@
 import type { PlatformStat } from "@/lib/stats-types";
+import { cachePolicy } from "./cache-policy";
 import { platformUsernames, socials } from "@/lib/data/profile";
 
 const USER = platformUsernames.hackerrank;
@@ -8,7 +9,7 @@ const profileUrl = socials.find((s) => s.key === "hackerrank")!.url;
  * HackerRank exposes a semi-public REST endpoint for badges on profiles.
  * Best-effort; fails gracefully (PRD §8).
  */
-export async function getHackerrankStats(): Promise<PlatformStat> {
+export async function getHackerrankStats(force = false): Promise<PlatformStat> {
   const base: Omit<PlatformStat, "ok"> = {
     platform: "hackerrank",
     label: "HackerRank",
@@ -24,7 +25,7 @@ export async function getHackerrankStats(): Promise<PlatformStat> {
           "User-Agent": "Mozilla/5.0 (compatible; purnima-portfolio/1.0)",
           Accept: "application/json",
         },
-        next: { revalidate: 6 * 3600 },
+        ...cachePolicy(force, 6 * 3600),
       }
     );
     if (!res.ok) throw new Error(`HackerRank ${res.status}`);

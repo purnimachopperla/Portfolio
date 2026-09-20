@@ -1,4 +1,5 @@
 import type { Heatmap, PlatformStat } from "@/lib/stats-types";
+import { cachePolicy } from "./cache-policy";
 import { platformUsernames, socials } from "@/lib/data/profile";
 
 const USER = platformUsernames.github;
@@ -8,7 +9,7 @@ const profileUrl = socials.find((s) => s.key === "github")!.url;
  * GitHub stats via the public REST API (no key required, 60 req/hr/IP).
  * If GITHUB_TOKEN is set, we use it to raise the rate limit.
  */
-export async function getGithubStats(): Promise<PlatformStat> {
+export async function getGithubStats(force = false): Promise<PlatformStat> {
   const base: Omit<PlatformStat, "ok"> = {
     platform: "github",
     label: "GitHub",
@@ -28,13 +29,13 @@ export async function getGithubStats(): Promise<PlatformStat> {
     const [userRes, reposRes, heatmap] = await Promise.all([
       fetch(`https://api.github.com/users/${USER}`, {
         headers,
-        next: { revalidate: 3600 },
+        ...cachePolicy(force, 3600),
       }),
       fetch(
         `https://api.github.com/users/${USER}/repos?per_page=100&sort=updated`,
-        { headers, next: { revalidate: 3600 } }
+        { headers, ...cachePolicy(force, 3600) }
       ),
-      getGithubHeatmap(),
+      getGithubHeatmap(force),
     ]);
 
     if (!userRes.ok) throw new Error(`GitHub user ${userRes.status}`);
@@ -105,7 +106,7 @@ export async function getGithubStats(): Promise<PlatformStat> {
  * Scraping markup is inherently brittle, so every failure here is swallowed:
  * a missing heatmap must never take the rest of the GitHub card down with it.
  */
-async function getGithubHeatmap(): Promise<Heatmap | undefined> {
+async function getGithubHeatmap(force = false): Promise<Heatmap | undefined> {
   try {
     const res = await fetch(
       `https://github.com/users/${USER}/contributions`,
@@ -114,7 +115,7 @@ async function getGithubHeatmap(): Promise<Heatmap | undefined> {
           "User-Agent": "Mozilla/5.0 (compatible; purnima-portfolio/1.0)",
           Accept: "text/html",
         },
-        next: { revalidate: 3600 },
+        ...cachePolicy(force, 3600),
       }
     );
     if (!res.ok) return undefined;
@@ -123,7 +124,7 @@ async function getGithubHeatmap(): Promise<Heatmap | undefined> {
     // cell id -> count, read from the screen-reader tooltip text.
     const counts = new Map<string, number>();
     const tooltipRe =
-      /<tool-tip[^>]*for="([^"]+)"[^>]*>(?:No|(\d[\d,]*))\s+contributions?\s+on/g;
+      /<tool-tip[^>]*\bfor="([^"]+)"[^>]*>(?:No|(\d[\d,]*))\s+contributions?\s+on/g;
     for (const m of html.matchAll(tooltipRe)) {
       counts.set(m[1], m[2] ? Number(m[2].replace(/,/g, "")) : 0);
     }
@@ -132,6 +133,8 @@ async function getGithubHeatmap(): Promise<Heatmap | undefined> {
       /data-date="(\d{4}-\d{2}-\d{2})"\s+id="([^"]+)"\s+data-level="(\d)"/g;
 
     const days: { date: string; count: number }[] = [];
+    // False as soon as any cell's tooltip could not be read.
+    let countsComplete = true;
     let min = "9999-99-99";
     let max = "0000-00-00";
     let total = 0;
@@ -141,11 +144,22 @@ async function getGithubHeatmap(): Promise<Heatmap | undefined> {
       if (date < min) min = date;
       if (date > max) max = date;
 
-      // Fall back to the level when a tooltip is missing, so a markup change
-      // in one place degrades to a coarser grid rather than an empty one.
-      const count = counts.get(id) ?? (Number(level) > 0 ? Number(level) : 0);
-      total += count;
-      if (count > 0) days.push({ date, count });
+      /*
+       * Only the tooltip carries the real number. `data-level` is a 0-4
+       * intensity bucket, so using it as a count silently reports 4 where the
+       * truth was 8 and 2 where it was 1 — numbers that look plausible and
+       * are wrong, which is worse than none. When the tooltip is missing we
+       * keep the day (so the grid still shades correctly from the level) but
+       * mark the count as unknown and refuse to claim a total.
+       */
+      const known = counts.get(id);
+      if (known === undefined) {
+        countsComplete = false;
+        if (Number(level) > 0) days.push({ date, count: Number(level) });
+        continue;
+      }
+      total += known;
+      if (known > 0) days.push({ date, count: known });
     }
 
     if (!days.length && min === "9999-99-99") return undefined;
@@ -154,7 +168,8 @@ async function getGithubHeatmap(): Promise<Heatmap | undefined> {
       from: min,
       to: max,
       days,
-      total,
+      // Omitted rather than guessed when any count was unreadable.
+      total: countsComplete ? total : undefined,
       activeDays: days.length,
       streak: longestStreak(days.map((d) => d.date)),
     };

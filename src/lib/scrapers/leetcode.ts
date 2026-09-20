@@ -1,4 +1,5 @@
 import type { Heatmap, PlatformStat } from "@/lib/stats-types";
+import { cachePolicy } from "./cache-policy";
 import { platformUsernames, socials } from "@/lib/data/profile";
 
 const USER = platformUsernames.leetcode;
@@ -29,7 +30,7 @@ query userProblems($username: String!) {
  * LeetCode stats via the public GraphQL endpoint used by the site itself.
  * Not an official API — cached aggressively and fails gracefully (PRD §8).
  */
-export async function getLeetcodeStats(): Promise<PlatformStat> {
+export async function getLeetcodeStats(force = false): Promise<PlatformStat> {
   const base: Omit<PlatformStat, "ok"> = {
     platform: "leetcode",
     label: "LeetCode",
@@ -46,7 +47,7 @@ export async function getLeetcodeStats(): Promise<PlatformStat> {
         "User-Agent": "Mozilla/5.0 (compatible; purnima-portfolio/1.0)",
       },
       body: JSON.stringify({ query: QUERY, variables: { username: USER } }),
-      next: { revalidate: 3600 },
+      ...cachePolicy(force, 3600),
     });
 
     if (!res.ok) throw new Error(`LeetCode ${res.status}`);

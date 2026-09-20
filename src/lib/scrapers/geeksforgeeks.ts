@@ -1,4 +1,5 @@
 import type { PlatformStat } from "@/lib/stats-types";
+import { cachePolicy } from "./cache-policy";
 import { platformUsernames, socials } from "@/lib/data/profile";
 
 const USER = platformUsernames.geeksforgeeks;
@@ -9,7 +10,7 @@ const profileUrl = socials.find((s) => s.key === "geeksforgeeks")!.url;
  * via Next.js data embedded in the page; we try the embedded JSON first, then
  * fall back to text markers. Fails gracefully (PRD §8).
  */
-export async function getGfgStats(): Promise<PlatformStat> {
+export async function getGfgStats(force = false): Promise<PlatformStat> {
   const base: Omit<PlatformStat, "ok"> = {
     platform: "geeksforgeeks",
     label: "GeeksforGeeks",
@@ -22,7 +23,7 @@ export async function getGfgStats(): Promise<PlatformStat> {
       headers: {
         "User-Agent": "Mozilla/5.0 (compatible; purnima-portfolio/1.0)",
       },
-      next: { revalidate: 6 * 3600 },
+      ...cachePolicy(force, 6 * 3600),
     });
     if (!res.ok) throw new Error(`GFG ${res.status}`);
     const html = await res.text();

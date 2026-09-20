@@ -122,11 +122,21 @@ export function ContributionHeatmap({
     <div className={cn("w-full", className)}>
       {/* The grid is wide; let it scroll horizontally on narrow screens rather
           than shrinking squares below a tappable/legible size. */}
+      {/*
+        A year is ~53 columns, which cannot fit a phone. It scrolls, and the
+        right edge fades so that's discoverable rather than something you find
+        by accident. `data-lenis-prevent` keeps the page's smooth-scroll from
+        swallowing the horizontal gesture.
+      */}
       <div
-        className="overflow-x-auto pb-1 [scrollbar-width:thin]"
+        className="relative -mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-strong"
+        style={{
+          maskImage:
+            "linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%)",
+        }}
         data-lenis-prevent
       >
-        <table className="border-separate border-spacing-[3px]">
+        <table className="border-separate border-spacing-[2px] sm:border-spacing-[3px]">
           <caption className="sr-only">
             {`${totalLabel} ${label} between ${data.from} and ${data.to}`}
           </caption>
@@ -156,14 +166,14 @@ export function ContributionHeatmap({
                 {weeks.map((week, i) => {
                   const cell = week[weekday];
                   if (!cell) {
-                    return <td key={i} className="size-[11px] p-0" />;
+                    return <td key={i} className="size-[9px] p-0 sm:size-[11px]" />;
                   }
                   const level = scale(cell.count);
                   return (
                     <td key={i} className="p-0">
                       <span
                         className={cn(
-                          "block size-[11px] rounded-[2px] ring-1 ring-inset ring-border/50",
+                          "block size-[9px] rounded-[2px] ring-1 ring-inset ring-border/50 sm:size-[11px]",
                           LEVEL_CLASS[level]
                         )}
                         title={`${cell.count || "No"} ${

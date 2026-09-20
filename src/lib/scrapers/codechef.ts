@@ -1,4 +1,5 @@
 import type { PlatformStat } from "@/lib/stats-types";
+import { cachePolicy } from "./cache-policy";
 import { platformUsernames, socials } from "@/lib/data/profile";
 
 const USER = platformUsernames.codechef;
@@ -9,7 +10,7 @@ const profileUrl = socials.find((s) => s.key === "codechef")!.url;
  * a few well-known markers. This is best-effort and cached aggressively;
  * on any change to their markup it fails gracefully (PRD §8).
  */
-export async function getCodechefStats(): Promise<PlatformStat> {
+export async function getCodechefStats(force = false): Promise<PlatformStat> {
   const base: Omit<PlatformStat, "ok"> = {
     platform: "codechef",
     label: "CodeChef",
@@ -22,17 +23,32 @@ export async function getCodechefStats(): Promise<PlatformStat> {
       headers: {
         "User-Agent": "Mozilla/5.0 (compatible; purnima-portfolio/1.0)",
       },
-      next: { revalidate: 6 * 3600 },
+      ...cachePolicy(force, 6 * 3600),
     });
     if (!res.ok) throw new Error(`CodeChef ${res.status}`);
     const html = await res.text();
 
     // Rating value sits on the line after the opening tag → allow whitespace.
     const rating = matchNum(html, /class="rating-number"[^>]*>\s*(\d+)/);
-    const stars = (html.match(/rating-star/g)?.length ?? 0) || undefined;
     const highest = matchNum(html, /Highest Rating\s*(\d+)/i);
     const solved = matchNum(html, /Total Problems Solved\s*:?\s*(\d+)/i);
-    const globalRank = matchNum(html, /Global Rank[\s\S]*?<strong>(\d+)/i);
+
+    /*
+     * `rating-star` is the *container* class, and it appears exactly once —
+     * counting it always produced "1★" no matter the real rating. The stars
+     * themselves are &#9733; spans inside that div, so count those.
+     */
+    const starBlock = html.match(/<div class="rating-star">([\s\S]*?)<\/div>/);
+    const starCount = starBlock
+      ? (starBlock[1].match(/&#9733;|★/g)?.length ?? 0)
+      : 0;
+    const stars = starCount > 0 ? starCount : undefined;
+
+    /*
+     * CodeChef renders this as <strong class='global-rank'>, so a regex
+     * expecting a bare <strong> silently dropped the rank entirely.
+     */
+    const globalRank = matchNum(html, /Global Rank[\s\S]*?<strong[^>]*>\s*(\d+)/i);
 
     const metrics: PlatformStat["metrics"] = [];
     if (rating != null) metrics.push({ label: "Current rating", value: rating });

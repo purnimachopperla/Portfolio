@@ -68,6 +68,31 @@ export function StatsDashboard() {
         </div>
       </ScrollReveal>
 
+      {/*
+        Headline numbers pulled to the top. Previously a visitor had to read
+        five cards to find the three figures that actually matter, and on a
+        phone those cards are a long scroll. Two columns on mobile, four from
+        sm up.
+      */}
+      <ScrollReveal className="mb-10 grid grid-cols-2 gap-3 sm:grid-cols-4" stagger={0.06}>
+        {buildKpis(data).map((k) => (
+          <div
+            key={k.label}
+            className="rounded-2xl border border-border bg-surface p-4"
+          >
+            <p className="text-xs text-muted-foreground">{k.label}</p>
+            <p className="mt-1 font-display text-2xl font-medium tabular-nums md:text-3xl">
+              {typeof k.value === "number" ? <CountUp value={k.value} /> : k.value}
+            </p>
+            {k.hint && (
+              <p className="mt-0.5 truncate font-mono text-[0.65rem] uppercase tracking-wider text-faint">
+                {k.hint}
+              </p>
+            )}
+          </div>
+        ))}
+      </ScrollReveal>
+
       {/* Activity — full width, because a year of days needs ~740px and half
           a card hides most of it behind a scrollbar. */}
       {data.platforms.some((p) => p.heatmap?.days.length) && (
@@ -77,7 +102,15 @@ export function StatsDashboard() {
             .map((p) => (
               <div
                 key={p.platform}
-                className="rounded-2xl border border-border bg-surface p-6"
+                /*
+                  `min-w-0` is load-bearing. A grid item defaults to
+                  min-width:auto, meaning it refuses to shrink below its
+                  content — so the ~740px heatmap table stretched this card
+                  past the viewport and the whole page gained a horizontal
+                  scrollbar on mobile. With min-w-0 the card takes the column
+                  width and the table scrolls inside it, as intended.
+                */
+                className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface p-4 sm:p-6"
               >
                 <div className="mb-4 flex items-center gap-3">
                   <PlatformIcon platform={p.platform} />
@@ -141,7 +174,7 @@ function PlatformCard({ stat }: { stat: PlatformStat }) {
   const Icon = iconFor(stat.platform);
 
   return (
-    <SpotlightCard className="flex h-full flex-col rounded-2xl border border-border bg-surface p-6 transition-colors hover:border-accent">
+    <SpotlightCard className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-accent sm:p-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           {Icon && (
@@ -149,7 +182,16 @@ function PlatformCard({ stat }: { stat: PlatformStat }) {
               <Icon className="size-5" />
             </span>
           )}
-          <h3 className="text-lg font-semibold">{stat.label}</h3>
+          <div className="min-w-0">
+            <h3 className="truncate text-base font-semibold sm:text-lg">
+              {stat.label}
+            </h3>
+            {stat.ok && stat.headline && (
+              <p className="truncate text-xs text-muted-foreground">
+                {stat.headline.label}
+              </p>
+            )}
+          </div>
         </div>
         <a
           href={stat.profileUrl}
@@ -172,14 +214,16 @@ function PlatformCard({ stat }: { stat: PlatformStat }) {
       ) : (
         <>
           {/* Metric tiles */}
-          <dl className="mt-5 grid grid-cols-2 gap-3">
+          <dl className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3">
             {stat.metrics.map((m) => (
               <div
                 key={m.label}
                 className="rounded-xl border border-border bg-background p-3"
               >
-                <dt className="text-xs text-muted-foreground">{m.label}</dt>
-                <dd className="mt-0.5 text-xl font-bold tabular-nums">
+                <dt className="truncate text-[0.7rem] text-muted-foreground sm:text-xs">
+                  {m.label}
+                </dt>
+                <dd className="mt-0.5 text-lg font-bold tabular-nums sm:text-xl">
                   {typeof m.value === "number" ? (
                     <CountUp value={m.value} />
                   ) : (
@@ -240,4 +284,51 @@ function RelativeTime({ iso }: { iso: string }) {
       {label ?? "—"}
     </time>
   );
+}
+
+/**
+ * The four numbers worth leading with, assembled defensively: a platform that
+ * failed simply contributes nothing rather than rendering a dash, and a metric
+ * that a scraper could not find is skipped instead of shown as zero. Padded to
+ * four so the grid never has a hole in it.
+ */
+function buildKpis(data: { platforms: PlatformStat[]; totalSolved: number }) {
+  const metric = (platform: string, needle: string) => {
+    const p = data.platforms.find((x) => x.platform === platform);
+    if (!p?.ok) return undefined;
+    return p.metrics.find((m) =>
+      m.label.toLowerCase().includes(needle.toLowerCase())
+    )?.value;
+  };
+
+  const kpis: { label: string; value: number | string; hint?: string }[] = [
+    { label: "Problems solved", value: data.totalSolved, hint: "all platforms" },
+  ];
+
+  const lcRating = metric("leetcode", "contest rating");
+  if (lcRating !== undefined) {
+    kpis.push({ label: "LeetCode rating", value: lcRating, hint: "contest" });
+  }
+
+  const ccRating = metric("codechef", "current rating");
+  const ccStars = metric("codechef", "stars");
+  if (ccRating !== undefined) {
+    kpis.push({
+      label: "CodeChef rating",
+      value: ccRating,
+      hint: ccStars ? String(ccStars) : undefined,
+    });
+  }
+
+  const contributions = metric("github", "contributions");
+  if (contributions !== undefined) {
+    kpis.push({ label: "Contributions", value: contributions, hint: "past year" });
+  }
+
+  const repos = metric("github", "repos");
+  if (kpis.length < 4 && repos !== undefined) {
+    kpis.push({ label: "Public repos", value: repos, hint: "github" });
+  }
+
+  return kpis.slice(0, 4);
 }
