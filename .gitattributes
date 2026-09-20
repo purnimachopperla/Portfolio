@@ -1,0 +1,14 @@
+# Normalise line endings. Without this, checking out on Windows rewrites every
+# file to CRLF and the next commit from macOS/Linux shows every line as
+# changed. Git stores LF; working copies get whatever the platform wants.
+* text=auto eol=lf
+
+# Binary — never touch these.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

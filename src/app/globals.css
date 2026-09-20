@@ -1,0 +1,404 @@
+@import "tailwindcss";
+
+/* next-themes toggles the `dark` class on <html>; make Tailwind's dark: use it */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Warm Minimal design system
+  - Light-first: warm cream canvas, charcoal ink, amber accent
+  - Dark: warm near-black, soft cream ink, same amber accent
+  All colors expressed as tokens so components never hardcode hex.
+*/
+:root {
+  /* Surfaces */
+  --background: #faf7f2; /* warm cream */
+  --surface: #ffffff; /* raised cards */
+  --surface-muted: #f3ede4; /* subtle fills, chips */
+  --overlay: rgba(28, 25, 23, 0.45);
+
+  /* Ink */
+  --foreground: #1c1917; /* charcoal */
+  --muted-foreground: #6b625b; /* secondary text */
+  --faint: #a8a099; /* placeholders, hints */
+
+  /* Brand accent — warm amber/coral */
+  --accent: #f97316;
+  --accent-hover: #ea6407;
+  --accent-soft: #fdecd8; /* accent-tinted fill */
+  --accent-foreground: #ffffff; /* text on accent */
+
+  /* Lines */
+  --border: #e7ddd0;
+  --border-strong: #d8cbb8;
+  --ring: #f97316;
+
+  /* Feedback */
+  --success: #16a34a;
+  --danger: #dc2626;
+
+  /* Charts (validated for CVD + contrast on the light surface) */
+  --chart-1: #ea580c;
+  --chart-grid: #e7ddd0;
+
+  /* Radii */
+  --radius: 0.875rem;
+
+  /* Typography.
+
+     These are deliberately NOT named --font-sans / --font-mono / --font-display.
+     Those three names are also Tailwind theme keys, and the @theme block below
+     maps theme keys onto these. Using the same name on both sides produces
+     `--font-sans: var(--font-sans)` in :root — a self-reference, which CSS
+     resolves to the guaranteed-invalid value. The result is silent: every font
+     falls back to the browser default while the real families load fine and go
+     unused. Keep the `-stack` suffix. */
+  --font-sans-stack: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono-stack: var(--font-jetbrains), ui-monospace, "SF Mono", "Cascadia Code",
+    "Roboto Mono", Menlo, Consolas, monospace;
+  --font-display-stack: var(--font-fraunces), Georgia, "Times New Roman", serif;
+}
+
+.dark {
+  --background: #14110f; /* warm near-black */
+  --surface: #1e1a17;
+  --surface-muted: #2a2420;
+  --overlay: rgba(0, 0, 0, 0.6);
+
+  --foreground: #f5efe7; /* soft cream */
+  --muted-foreground: #b3a89d;
+  --faint: #6f655c;
+
+  --accent: #fb923c; /* slightly brighter for dark contrast */
+  --accent-hover: #fdba74;
+  --accent-soft: #3a2a1a;
+  --accent-foreground: #1a1310;
+
+  --border: #322b26;
+  --border-strong: #423a33;
+  --ring: #fb923c;
+
+  /* Charts (validated for the dark surface) */
+  --chart-1: #e2670f;
+  --chart-grid: #322b26;
+}
+
+/* Map tokens into Tailwind's theme so utilities like bg-background, text-accent work */
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-chart-1: var(--chart-1);
+  --color-chart-grid: var(--chart-grid);
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 0.25rem);
+  --radius-sm: calc(var(--radius) - 0.5rem);
+
+  --font-sans: var(--font-sans-stack);
+  --font-mono: var(--font-mono-stack);
+  --font-display: var(--font-display-stack);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    /* Smooth scrolling is Lenis' job (see SmoothScroll). Declaring it here as
+       well fights Lenis for the same scroll position and makes Next warn about
+       route-transition scroll restoration. Native `auto` is also the correct
+       fallback when JS is unavailable or motion is reduced. */
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    /* Oversized display type and parallax layers can push past the viewport;
+       clip rather than scroll so no page ever gains a horizontal scrollbar. */
+    overflow-x: clip;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans-stack);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Consistent, visible focus ring for keyboard users */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  /* Warm wash used behind hero / feature sections. Kept subtle — the grain
+     and type do the heavy lifting, not gradient blobs. */
+  .bg-paper {
+    background-image: radial-gradient(
+        1100px 520px at 92% -12%,
+        var(--accent-soft),
+        transparent 62%
+      ),
+      radial-gradient(
+        820px 460px at -8% 4%,
+        color-mix(in oklab, var(--accent) 9%, transparent),
+        transparent 58%
+      );
+  }
+
+  /* Fine film grain — a hallmark of art-directed sites; reads as intentional
+     texture rather than a generated gradient. Layered above backgrounds. */
+  .grain::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .dark .grain::before {
+    opacity: 0.06;
+  }
+
+  /* Display type — the editorial serif voice for large headings. */
+  .font-display {
+    font-family: var(--font-display-stack);
+    font-optical-sizing: auto;
+    letter-spacing: -0.015em;
+    font-weight: 480;
+  }
+
+  /* Hairline label used to number/mark sections editorially. */
+  .section-index {
+    font-family: var(--font-mono-stack);
+    font-size: 0.75rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  /* Oversized outlined character / kicker used as a graphic accent. */
+  .text-outline {
+    -webkit-text-stroke: 1.5px var(--border-strong);
+    color: transparent;
+  }
+
+  .container-page {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-left: max(1.25rem, env(safe-area-inset-left));
+    padding-right: max(1.25rem, env(safe-area-inset-right));
+  }
+
+  .container-wide {
+    width: 100%;
+    max-width: 84rem;
+    margin-inline: auto;
+    padding-left: max(1.25rem, env(safe-area-inset-left));
+    padding-right: max(1.25rem, env(safe-area-inset-right));
+  }
+
+  @media (min-width: 768px) {
+    .container-page,
+    .container-wide {
+      padding-left: max(2rem, env(safe-area-inset-left));
+      padding-right: max(2rem, env(safe-area-inset-right));
+    }
+  }
+
+  /* Safe-area helpers for fixed controls. With viewport-fit=cover the page
+     extends under the notch and the home indicator, so anything pinned to an
+     edge has to add the inset itself or it sits under system UI. The max()
+     keeps the normal offset on devices where the inset is 0. */
+  .safe-b {
+    bottom: max(1.25rem, env(safe-area-inset-bottom));
+  }
+  .safe-r {
+    right: max(1.25rem, env(safe-area-inset-right));
+  }
+  .safe-l {
+    left: max(1.25rem, env(safe-area-inset-left));
+  }
+
+  /* Glass panel used over the aurora/dot-grid layers. Kept at a high enough
+     surface opacity that body text on top still clears 4.5:1. */
+  .glass {
+    background-color: color-mix(in oklab, var(--surface) 78%, transparent);
+    backdrop-filter: blur(14px) saturate(1.3);
+    border: 1px solid color-mix(in oklab, var(--border) 85%, transparent);
+  }
+
+  /* Hairline hover underline that grows from the left. */
+  .link-underline {
+    background-image: linear-gradient(var(--accent), var(--accent));
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 1.5px;
+    transition: background-size 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .link-underline:hover,
+  .link-underline:focus-visible {
+    background-size: 100% 1.5px;
+  }
+
+  /* Vertical fade used to soften the top/bottom of kinetic type bands. */
+  .mask-fade-y {
+    mask-image: linear-gradient(180deg, transparent, black 18%, black 82%, transparent);
+  }
+
+  /* Animated conic ring used behind avatars / accent nodes. */
+  .conic-ring {
+    background: conic-gradient(
+      from 0deg,
+      var(--accent),
+      color-mix(in oklab, var(--accent) 30%, transparent),
+      var(--accent)
+    );
+  }
+}
+
+/* ---- Keyframes used by the reactbits-style components ---- */
+@keyframes gradient-pan {
+  to {
+    background-position: 200% center;
+  }
+}
+
+@keyframes shine {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes float-slow {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes blob {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(24px, -18px) scale(1.06);
+  }
+  66% {
+    transform: translate(-18px, 12px) scale(0.96);
+  }
+}
+
+/* Route arrival. Transform only, never opacity: a stalled or never-started
+   animation must still leave the page fully readable. `both` holds the start
+   offset during any delay and the end state afterwards. */
+@keyframes page-enter {
+  from {
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.page-enter {
+  animation: page-enter 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
+}
+
+@keyframes star-move-top {
+  0% {
+    transform: translate(0%, 0%);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(100%, 0%);
+    opacity: 0;
+  }
+}
+
+@keyframes star-move-bottom {
+  0% {
+    transform: translate(0%, 0%);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-100%, 0%);
+    opacity: 0;
+  }
+}
+
+@keyframes aurora-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, -4%, 0) scale(1.08);
+  }
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Respect reduced-motion preferences globally */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

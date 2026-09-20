@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!--
+    Favicon: the same full-moon mark as the site header. Colours are hardcoded
+    rather than using CSS variables, because a favicon renders outside the page
+    and has no access to :root.
+  -->
+  <rect width="32" height="32" rx="7" fill="#14110f"/>
+  <circle cx="16" cy="16" r="10" fill="#f97316"/>
+  <circle cx="18.3" cy="13.7" r="6.4" fill="#ffffff" opacity="0.18"/>
+  <circle cx="12.8" cy="19.2" r="1.9" fill="#000000" opacity="0.12"/>
+  <circle cx="18.7" cy="20.4" r="1.1" fill="#000000" opacity="0.1"/>
+</svg>

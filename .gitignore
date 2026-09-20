@@ -1,0 +1,80 @@
+# ---------------------------------------------------------------------------
+# Dependencies
+# ---------------------------------------------------------------------------
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/releases
+!.yarn/plugins
+!.yarn/versions
+
+# ---------------------------------------------------------------------------
+# Build output
+# ---------------------------------------------------------------------------
+/.next/
+/out/
+/build
+/dist
+.turbo
+*.tsbuildinfo
+next-env.d.ts
+
+# ---------------------------------------------------------------------------
+# Secrets
+#
+# .env.local holds live Brevo, NVIDIA and Cloudflare R2 credentials. The
+# broad patterns below are deliberate: anything matching .env* is ignored by
+# default and only .env.example is force-included, so a new .env.staging or
+# .env.production created later is ignored without anyone having to remember
+# to update this file. Getting this backwards leaks keys permanently — git
+# history keeps them even after a later delete.
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# Certificates and key material
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ---------------------------------------------------------------------------
+# Logs and debug output
+# ---------------------------------------------------------------------------
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-debug.log*
+
+# ---------------------------------------------------------------------------
+# Test / coverage
+# ---------------------------------------------------------------------------
+/coverage
+.nyc_output
+
+# ---------------------------------------------------------------------------
+# Local tooling — machine-specific, not part of the project
+# ---------------------------------------------------------------------------
+.claude/settings.local.json
+.agents/
+.vscode/
+.idea/
+*.swp
+
+# ---------------------------------------------------------------------------
+# Host / platform
+# ---------------------------------------------------------------------------
+.vercel
+.netlify
+
+# ---------------------------------------------------------------------------
+# OS cruft
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini

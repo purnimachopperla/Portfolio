@@ -1,0 +1,57 @@
+# Render Blueprint.
+#
+# This app MUST be a Web Service, not a Static Site. It has server-side API
+# routes (/api/chat streams from NVIDIA, /api/contact sends via Brevo,
+# /api/stats scrapes five platforms), Next.js middleware for security headers,
+# and a generated Open Graph image — none of which exist in a static export.
+# A Static Site would build, then 404 on every one of those routes, and it
+# would expose no server to hold the API keys.
+#
+# Deploy: Render dashboard → New → Blueprint → point at this repo.
+services:
+  - type: web
+    name: purnima-portfolio
+    runtime: node
+    plan: free
+    region: singapore # closest to the audience; change if you prefer
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22.11.0
+
+      # Must be the real public URL, or every Open Graph tag, canonical link
+      # and sitemap entry points at localhost.
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+
+      # Secrets — set these in the Render dashboard, never in this file.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
+      - key: BREVO_SENDER_NAME
+        sync: false
+      - key: CONTACT_TO_EMAIL
+        sync: false
+      - key: NVIDIA_NIM_API_KEY
+        sync: false
+      - key: NVIDIA_NIM_BASE_URL
+        sync: false
+      - key: NVIDIA_NIM_MODEL
+        sync: false
+      - key: NEXT_PUBLIC_R2_PUBLIC_HOST
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_S3_ENDPOINT
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      # Optional: raises the GitHub API rate limit from 60/hr to 5000/hr.
+      - key: GITHUB_TOKEN
+        sync: false
