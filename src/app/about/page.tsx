@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ProtectedImage } from "@/components/protected-image";
+import { ProtectedPortrait } from "@/components/protected-portrait";
 import { GraduationCap, MapPin } from "lucide-react";
 import { Section, SectionHeading } from "@/components/layout/section";
 import { ScrollReveal, ImageReveal, Parallax } from "@/components/motion/gsap-reveal";
@@ -13,7 +13,6 @@ import { VariableProximity } from "@/components/bits/variable-proximity";
 import { Particles } from "@/components/bits/particles";
 import {
   profile,
-  profileImage,
   education,
   interests,
   skillGroups,
@@ -68,14 +67,7 @@ export default function AboutPage() {
             <Parallax speed={-0.08}>
               <ImageReveal className="overflow-hidden rounded-[2rem]">
               <ProfileCard className="relative aspect-[1140/1380] overflow-hidden rounded-[2rem] border border-border bg-surface shadow-2xl">
-                <ProtectedImage
-                  wrapperClassName="absolute inset-0"
-                  src={profileImage}
-                  alt={`Portrait of ${profile.name}`}
-                  fill
-                  sizes="(max-width: 640px) 224px, (max-width: 1024px) 260px, 320px"
-                  className="object-cover"
-                />
+                <ProtectedPortrait alt={`Portrait of ${profile.name}`} />
               </ProfileCard>
               </ImageReveal>
             </Parallax>
