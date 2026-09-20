@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { ProtectedImage } from "@/components/protected-image";
 import { ArrowRight, FileText } from "lucide-react";
 import { registerGsap, gsap, prefersReducedMotion } from "@/lib/gsap";
 import { GSAP_EASE } from "@/lib/motion";
@@ -223,11 +223,12 @@ export function Hero() {
               className="conic-ring absolute -inset-3 rounded-[2.4rem] opacity-70 blur-[2px] motion-safe:animate-[spin-slow_14s_linear_infinite]"
             />
             <div className="relative aspect-[1140/1380] overflow-hidden rounded-[2rem] border border-border bg-surface shadow-2xl">
-              <Image
+              <ProtectedImage
                 src={profileImage}
                 alt={`Portrait of ${profile.name}`}
                 fill
                 priority
+                wrapperClassName="absolute inset-0"
                 /* `(max-width: 1024px) 0px` told the browser the image was
                    zero pixels wide on mobile, so it picked the smallest
                    candidate in the srcset. Real widths, per breakpoint. */

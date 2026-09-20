@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { ProtectedImage } from "@/components/protected-image";
 import { GraduationCap, MapPin } from "lucide-react";
 import { Section, SectionHeading } from "@/components/layout/section";
 import { ScrollReveal, ImageReveal, Parallax } from "@/components/motion/gsap-reveal";
@@ -68,7 +68,8 @@ export default function AboutPage() {
             <Parallax speed={-0.08}>
               <ImageReveal className="overflow-hidden rounded-[2rem]">
               <ProfileCard className="relative aspect-[1140/1380] overflow-hidden rounded-[2rem] border border-border bg-surface shadow-2xl">
-                <Image
+                <ProtectedImage
+                  wrapperClassName="absolute inset-0"
                   src={profileImage}
                   alt={`Portrait of ${profile.name}`}
                   fill

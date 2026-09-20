@@ -95,11 +95,16 @@ export const platformUsernames = {
   hackerrank: "24p31a1206",
 } as const;
 
-/** Public profile photo (Cloudflare R2). 1140×1380 portrait. */
-export const profileImage = `${(
-  process.env.NEXT_PUBLIC_R2_PUBLIC_HOST ||
-  "https://pub-8e6608047c1e4c119a3e0771fbe700e8.r2.dev"
-).replace(/\/$/, "")}/webp/Purnima.webp`;
+/**
+ * Profile photo, served through our own route rather than linked straight to
+ * the Cloudflare R2 object.
+ *
+ * Referencing R2 directly put the full-resolution original's URL in the page
+ * source, where anyone could open it — which made the on-page copy
+ * protections meaningless. /api/portrait proxies it, keeps the origin out of
+ * the HTML, and marks it noimageindex.
+ */
+export const profileImage = "/api/portrait";
 
 export const profileImageDimensions = { width: 1140, height: 1380 };
 
