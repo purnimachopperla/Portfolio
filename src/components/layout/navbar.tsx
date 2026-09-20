@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { EASE, DUR, SPRING } from "@/lib/motion";
 import { navItems, siteConfig } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -26,7 +26,15 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Close the mobile menu on route change.
+  /*
+   * Closing is driven by the route change, never by an onClick on the links.
+   *
+   * Setting open=false in a link's own click handler flips this panel's
+   * `inert` attribute in the same tick, and an element that becomes inert
+   * mid-click has its default action cancelled — the menu closed and the
+   * navigation silently never happened. Letting the pathname effect do it
+   * means inert flips after the route has already changed.
+   */
   React.useEffect(() => setOpen(false), [pathname]);
 
   const isActive = (href: string) =>
@@ -110,6 +118,7 @@ export function Navbar() {
             className="inline-flex h-10 w-10 items-center justify-center rounded-md text-foreground hover:bg-surface-muted md:hidden"
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
+            aria-controls="mobile-menu"
             onClick={() => setOpen((v) => !v)}
           >
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -117,17 +126,45 @@ export function Navbar() {
         </div>
       </nav>
 
-      {/* Mobile menu */}
-      <AnimatePresence initial={false}>
-      {open && (
-        <motion.div
-          key="mobile-menu"
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: "auto", opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          transition={{ duration: DUR.fast, ease: EASE.out }}
-          className="overflow-hidden border-t border-border bg-background md:hidden"
-        >
+      {/*
+        Mobile menu.
+
+        Height is animated with CSS grid-template-rows (0fr -> 1fr), not with
+        Framer Motion, and the element is always mounted.
+
+        It used to be an AnimatePresence child animating height auto -> 0 on
+        exit. Tapping a link navigates *and* sets open=false in the same tick,
+        and the route change interrupted that exit animation before it
+        finished — leaving the panel mounted at its full height. The menu
+        stayed visibly open on the new page even though aria-expanded had
+        already flipped to false.
+
+        A pure CSS transition driven by a class cannot be orphaned that way:
+        whatever happens to React, the closed state is one class name away.
+        `inert` keeps the collapsed links out of the tab order and away from
+        screen readers, so having them permanently in the DOM costs nothing.
+      */}
+      <div
+        id="mobile-menu"
+        inert={!open}
+        aria-hidden={!open}
+        /*
+          The row track is set inline rather than through a Tailwind
+          `grid-rows-[1fr]` utility: that arbitrary value was not emitted into
+          the stylesheet, so the class applied but computed to 0 and the menu
+          never opened. An inline style needs nothing generated and cannot be
+          purged.
+        */
+        style={{
+          gridTemplateRows: open ? "1fr" : "0fr",
+          transition: "grid-template-rows 280ms cubic-bezier(0.16, 1, 0.3, 1)",
+        }}
+        className={cn(
+          "grid overflow-hidden bg-background md:hidden",
+          open ? "border-t border-border" : "border-t-0"
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
           <ul className="container-page flex flex-col py-2">
             {navItems.map((item) => (
               <li key={item.href}>
@@ -135,7 +172,7 @@ export function Navbar() {
                   href={item.href}
                   aria-current={isActive(item.href) ? "page" : undefined}
                   className={cn(
-                    "block rounded-md px-3 py-3 text-base font-medium",
+                    "flex min-h-12 items-center rounded-md px-3 text-base font-medium",
                     isActive(item.href)
                       ? "bg-accent-soft text-accent"
                       : "text-foreground hover:bg-surface-muted"
@@ -146,14 +183,13 @@ export function Navbar() {
               </li>
             ))}
             <li className="px-3 py-2">
-              <Button asChild size="md" variant="primary" className="w-full">
+              <Button asChild size="md" variant="primary" className="w-full rounded-full">
                 <Link href="/contact">Get in touch</Link>
               </Button>
             </li>
           </ul>
-        </motion.div>
-      )}
-      </AnimatePresence>
+        </div>
+      </div>
     </header>
   );
 }
