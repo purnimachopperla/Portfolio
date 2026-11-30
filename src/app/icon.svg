@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+<svg role="img" aria-labelledby="title" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title id="title">Purnima portfolio icon</title>
   <!--
     Favicon: the same full-moon mark as the site header. Colours are hardcoded
     rather than using CSS variables, because a favicon renders outside the page

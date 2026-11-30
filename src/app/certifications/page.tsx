@@ -7,6 +7,7 @@ import { SplitText } from "@/components/bits/split-text";
 import { hasRealCertifications, certifications } from "@/lib/data/certifications";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/certifications" },
   title: "Certifications",
   description:
     "Certifications and credentials earned by Chopperla Purnima.",

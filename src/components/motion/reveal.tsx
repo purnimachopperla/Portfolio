@@ -1,15 +1,14 @@
 "use client";
 
 import { motion, type Variants } from "framer-motion";
-import { EASE, DUR } from "@/lib/motion";
-import * as React from "react";
+import type * as React from "react";
 
 const variants: Variants = {
   hidden: { opacity: 0, y: 20 },
   visible: (delay: number = 0) => ({
     opacity: 1,
     y: 0,
-    transition: { duration: DUR.slow, delay, ease: EASE.out },
+    transition: { duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] },
   }),
 };
 

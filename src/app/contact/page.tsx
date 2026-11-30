@@ -6,6 +6,7 @@ import { SplitText } from "@/components/bits/split-text";
 import { socials } from "@/lib/data/profile";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/contact" },
   title: "Contact",
   description:
     "Get in touch with Chopperla Purnima about internships, collaborations, or questions.",

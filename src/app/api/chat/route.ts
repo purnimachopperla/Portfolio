@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { buildSystemPrompt } from "@/lib/chat-context";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
+import { readJson } from "@/lib/read-json";
 
 export const runtime = "nodejs";
 
@@ -9,7 +10,7 @@ const schema = z.object({
     .array(
       z.object({
         role: z.enum(["user", "assistant"]),
-        content: z.string().max(2000),
+        content: z.string().trim().min(1).max(2000),
       })
     )
     .min(1)
@@ -17,31 +18,25 @@ const schema = z.object({
 });
 
 export async function POST(req: Request) {
-  // Rate limit: 20 messages / 5 min / IP.
   const ip = getClientIp(req);
-  const rl = rateLimit(`chat:${ip}`, { limit: 20, windowMs: 5 * 60 * 1000 });
-  if (!rl.ok) {
+  const limit = rateLimit(`chat:${ip}`, { limit: 20, windowMs: 5 * 60 * 1000 });
+  if (!limit.ok) {
     return json({ error: "You're sending messages too quickly. Please pause a moment." }, 429);
   }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return json({ error: "Invalid request." }, 400);
+  const body = await readJson(req, 200_000);
+  if (!body.ok) {
+    return json(
+      { error: body.status === 413 ? "The message is too large." : "Invalid request." },
+      body.status
+    );
   }
-
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) {
-    return json({ error: "Invalid message format." }, 400);
-  }
+  const parsed = schema.safeParse(body.value);
+  if (!parsed.success) return json({ error: "Invalid message format." }, 400);
 
   const apiKey = process.env.NVIDIA_NIM_API_KEY;
-  const baseUrl =
-    process.env.NVIDIA_NIM_BASE_URL || "https://integrate.api.nvidia.com/v1";
-  const model =
-    process.env.NVIDIA_NIM_MODEL || "nvidia/nemotron-3-super-120b-a12b";
-
+  const baseUrl = (process.env.NVIDIA_NIM_BASE_URL || "https://integrate.api.nvidia.com/v1").replace(/\/$/, "");
+  const model = process.env.NVIDIA_NIM_MODEL || "nvidia/nemotron-3-super-120b-a12b";
   if (!apiKey) {
     return json(
       { error: "The chat assistant isn't configured yet. Please use the contact form." },
@@ -49,13 +44,15 @@ export async function POST(req: Request) {
     );
   }
 
-  const messages = [
-    { role: "system", content: buildSystemPrompt() },
-    ...parsed.data.messages,
-  ];
-
-  // Abort a hung upstream rather than leaving the widget spinning forever.
-  const timeout = AbortSignal.timeout(45_000);
+  const abortController = new AbortController();
+  const abortForClient = () => abortController.abort();
+  if (req.signal.aborted) abortForClient();
+  else req.signal.addEventListener("abort", abortForClient, { once: true });
+  const timeout = setTimeout(() => abortController.abort(), 45_000);
+  const cleanup = () => {
+    clearTimeout(timeout);
+    req.signal.removeEventListener("abort", abortForClient);
+  };
 
   let upstream: Response;
   try {
@@ -66,55 +63,71 @@ export async function POST(req: Request) {
         "Content-Type": "application/json",
         Accept: "text/event-stream",
       },
-      signal: timeout,
+      signal: abortController.signal,
       body: JSON.stringify({
         model,
-        messages,
+        messages: [
+          { role: "system", content: buildSystemPrompt() },
+          ...parsed.data.messages,
+        ],
         temperature: 0.4,
         top_p: 0.9,
         max_tokens: 1600,
-        // Nemotron is a reasoning model: by default it streams a long
-        // `reasoning_content` pass before any visible `content`. With the full
-        // grounding prompt attached that pass alone ate the whole token
-        // budget, so `delta.content` never arrived — the visitor watched an
-        // empty bubble for ~30s and then got nothing. Turning thinking off
-        // makes it answer directly, which is the right mode for short factual
-        // questions about a CV anyway.
         chat_template_kwargs: { thinking: false },
         stream: true,
       }),
     });
   } catch {
+    cleanup();
     return json({ error: "Couldn't reach the assistant. Please try again." }, 502);
   }
 
   if (!upstream.ok || !upstream.body) {
-    const detail = await upstream.text().catch(() => "");
+    cleanup();
+    const detail = (await upstream.text().catch(() => "")).slice(0, 2000);
     console.error("[chat] NIM error:", upstream.status, detail);
     return json({ error: "The assistant is unavailable right now." }, 502);
   }
 
-  // Transform the upstream SSE stream into a plain text token stream that the
-  // client reads incrementally. This keeps the API key server-side.
+  const upstreamBody = upstream.body;
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
-
-  const FALLBACK =
+  const fallback =
     "Sorry — I couldn't put an answer together for that one. Try rephrasing it, " +
     "or use the contact form and Purnima will reply personally.";
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  let cancelled = false;
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const reader = upstream.body!.getReader();
+      reader = upstreamBody.getReader();
       let buffer = "";
       let emitted = 0;
+      let finished = false;
 
-      // A 200 that streams zero bytes renders as a silent empty bubble, which
-      // reads as "broken" rather than "failed". Whatever happens upstream, the
-      // visitor always gets words back.
       const finish = () => {
-        if (emitted === 0) controller.enqueue(encoder.encode(FALLBACK));
+        if (finished) return;
+        finished = true;
+        if (emitted === 0) controller.enqueue(encoder.encode(fallback));
+        cleanup();
         controller.close();
+      };
+      const consumeLine = (line: string) => {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) return false;
+        const data = trimmed.slice(5).trim();
+        if (data === "[DONE]") return true;
+        try {
+          const chunk = JSON.parse(data);
+          const token = chunk?.choices?.[0]?.delta?.content;
+          if (typeof token === "string" && token.length > 0) {
+            emitted += token.length;
+            controller.enqueue(encoder.encode(token));
+          }
+        } catch {
+          // Ignore keep-alives and malformed SSE events.
+        }
+        return false;
       };
 
       try {
@@ -122,41 +135,37 @@ export async function POST(req: Request) {
           const { done, value } = await reader.read();
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
-
           const lines = buffer.split("\n");
-          buffer = lines.pop() || ""; // keep incomplete line
-
+          buffer = lines.pop() ?? "";
           for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed.startsWith("data:")) continue;
-            const data = trimmed.slice(5).trim();
-            if (data === "[DONE]") {
+            if (consumeLine(line)) {
               finish();
               return;
             }
-            try {
-              const parsedChunk = JSON.parse(data);
-              const token = parsedChunk?.choices?.[0]?.delta?.content;
-              if (token) {
-                emitted += token.length;
-                controller.enqueue(encoder.encode(token));
-              }
-            } catch {
-              // ignore keep-alives / non-JSON lines
-            }
           }
         }
+        buffer += decoder.decode();
+        if (buffer.trim() && consumeLine(buffer)) {
+          finish();
+          return;
+        }
         finish();
-      } catch (err) {
-        // Mid-stream failure: if the visitor already has partial text, end
-        // cleanly with a note rather than tearing the response down.
+      } catch (error) {
+        cleanup();
+        if (cancelled) return;
         if (emitted > 0) {
           controller.enqueue(encoder.encode("\n\n(The reply was cut short.)"));
           controller.close();
         } else {
-          controller.error(err);
+          controller.error(error);
         }
       }
+    },
+    cancel() {
+      cancelled = true;
+      cleanup();
+      abortController.abort();
+      void reader?.cancel().catch(() => undefined);
     },
   });
 

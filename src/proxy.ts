@@ -43,7 +43,7 @@ const R2_ORIGIN = (() => {
   }
 })();
 
-export function middleware(request: NextRequest) {
+export function proxy(_request: NextRequest) {
   const isDev = process.env.NODE_ENV !== "production";
 
   const csp = [
@@ -56,7 +56,7 @@ export function middleware(request: NextRequest) {
       : `script-src 'self' 'unsafe-inline'`,
 
     // Inline style *attributes* are unavoidable: Framer Motion animates by
-    // writing element.style every frame, as do the pointer-tracked gradients.
+    // writing element.style every frame, as do pointer-tracked effects.
     `style-src 'self' 'unsafe-inline'`,
 
     // next/font self-hosts every face, so no external font origin is needed.

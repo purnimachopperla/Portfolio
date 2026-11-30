@@ -1,6 +1,6 @@
 "use client";
 
-import * as React from "react";
+import type * as React from "react";
 import Image, { type ImageProps } from "next/image";
 import { cn } from "@/lib/utils";
 
@@ -45,6 +45,7 @@ export function ProtectedImage({
   };
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: These handlers only block context-menu and drag copying of the protected image.
     <span
       className={cn("relative block select-none", wrapperClassName)}
       onContextMenu={block}

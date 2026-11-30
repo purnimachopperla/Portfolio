@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { motion, useMotionValue, useSpring } from "framer-motion";
-import { SPRING } from "@/lib/motion";
 
 /**
  * Magnetic wrapper (reactbits-style): child drifts toward the cursor on hover,
@@ -20,10 +19,14 @@ export function Magnetic({
   const ref = React.useRef<HTMLDivElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const sx = useSpring(x, SPRING.snappy);
-  const sy = useSpring(y, SPRING.snappy);
+  const sx = useSpring(x, { stiffness: 200, damping: 15, mass: 0.4 });
+  const sy = useSpring(y, { stiffness: 200, damping: 15, mass: 0.4 });
 
   const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      window.matchMedia("(hover: none)").matches
+    ) return;
     const el = ref.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();

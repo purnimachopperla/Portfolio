@@ -5,7 +5,6 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { EASE, DUR } from "@/lib/motion";
 import { MessageCircle, X, ArrowUp, Mail, FileText } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { siteConfig } from "@/lib/site";
 import { openResume } from "@/components/resume-modal";
 import { Logo } from "@/components/brand/logo";
@@ -25,8 +24,8 @@ const SUGGESTIONS = [
   "I'd like to get in touch",
 ];
 
-export function ChatWidget() {
-  const [open, setOpen] = React.useState(false);
+export function ChatWidget({ initiallyOpen = false }: { initiallyOpen?: boolean } = {}) {
+  const [open, setOpen] = React.useState(initiallyOpen);
   const [input, setInput] = React.useState("");
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [streaming, setStreaming] = React.useState(false);
@@ -243,11 +242,11 @@ export function ChatWidget() {
               then stops a scroll that reaches the end from chaining out to the
               page.
             */}
-            <div
+            <section
               ref={scrollRef}
               onScroll={onScroll}
               data-lenis-prevent
-              tabIndex={0}
+              aria-label="Conversation"
               className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4"
             >
               {messages.length === 0 && (
@@ -260,6 +259,7 @@ export function ChatWidget() {
                   <div className="flex flex-col gap-2">
                     {SUGGESTIONS.map((s) => (
                       <button
+                        type="button"
                         key={s}
                         onClick={() => send(s)}
                         className="group flex min-h-11 items-center justify-between rounded-xl border border-border bg-background px-3.5 py-2.5 text-left text-sm text-foreground transition-colors hover:border-accent hover:bg-accent-soft"
@@ -322,7 +322,7 @@ export function ChatWidget() {
                   </div>
                 );
               })}
-            </div>
+            </section>
 
             {/* Always-available shortcuts, so these paths exist even when the
                 model doesn't think to offer them. */}
@@ -390,7 +390,7 @@ export function ChatWidget() {
  * three bouncing dots that read as a generic chatbot. */
 function Thinking() {
   return (
-    <span className="inline-flex h-4 items-center" aria-label="Composing a reply">
+    <span role="status" className="inline-flex h-4 items-center" aria-label="Composing a reply">
       <span className="relative block h-1 w-10 overflow-hidden rounded-full bg-border">
         <motion.span
           className="absolute inset-y-0 left-0 w-1/2 rounded-full bg-accent"

@@ -5,6 +5,7 @@ import { StatsDashboard } from "@/components/stats/stats-dashboard";
 import { SplitText } from "@/components/bits/split-text";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/stats" },
   title: "Coding Stats",
   description:
     "Live competitive-programming and coding stats for Chopperla Purnima across LeetCode, CodeChef, GeeksforGeeks, HackerRank, and GitHub.",

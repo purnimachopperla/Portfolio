@@ -8,9 +8,11 @@
     "build": "next build",
     "start": "next start -H 0.0.0.0",
     "typecheck": "tsc --noEmit",
-    "check:mail": "node scripts/check-mail.mjs"
+    "check:mail": "node scripts/check-mail.mjs",
+    "lint": "biome lint src next.config.ts postcss.config.mjs"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^26.6.2",
     "@types/react": "^19.3.0",

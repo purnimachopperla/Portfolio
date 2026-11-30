@@ -2,33 +2,24 @@
 
 import * as React from "react";
 import { registerGsap, gsap, prefersReducedMotion } from "@/lib/gsap";
-import { GSAP_EASE, STAGGER } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type Tag = "div" | "section" | "article" | "ul" | "li" | "span";
 
 /**
- * Scroll reveal.
- *
- * Not a plain fade: content rises from behind a clip edge while a small blur
- * resolves, which reads as focus arriving rather than opacity changing. The
- * clip is what makes it feel authored — a fade alone is the default every
- * template ships with.
- *
- * `stagger` animates direct children instead of the wrapper, and uses GSAP's
- * grid-aware stagger so a card grid reveals as a diagonal wave rather than a
- * flat left-to-right sweep.
+ * Scroll-triggered reveal driven by GSAP + ScrollTrigger. Unlike a simple
+ * fade, this supports staggered children and a few motion styles so sections
+ * feel authored rather than templated.
  */
 export function ScrollReveal({
   children,
   className,
   as = "div",
-  y = 32,
+  y = 40,
   stagger = 0,
   duration = 0.9,
-  start = "top 85%",
-  blur = true,
-  from = "start",
+  start = "top 82%",
+  once = true,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -39,10 +30,7 @@ export function ScrollReveal({
   stagger?: number;
   duration?: number;
   start?: string;
-  /** Resolve a small blur alongside the rise. */
-  blur?: boolean;
-  /** Grid stagger origin — "center" draws the eye inward first. */
-  from?: "start" | "center" | "edges";
+  once?: boolean;
 }) {
   const ref = React.useRef<HTMLElement>(null);
 
@@ -51,56 +39,44 @@ export function ScrollReveal({
     if (!el) return;
     registerGsap();
 
-    const targets = stagger > 0 ? Array.from(el.children) : [el];
-
     if (prefersReducedMotion()) {
-      gsap.set(targets, { opacity: 1, y: 0, filter: "none", clipPath: "none" });
+      gsap.set(stagger > 0 ? el.children : el, { opacity: 1, y: 0 });
       return;
     }
+
+    const targets = stagger > 0 ? Array.from(el.children) : el;
 
     const ctx = gsap.context(() => {
       gsap.fromTo(
         targets,
-        {
-          opacity: 0,
-          y,
-          ...(blur ? { filter: "blur(6px)" } : {}),
-        },
+        { opacity: 0, y },
         {
           opacity: 1,
           y: 0,
-          ...(blur ? { filter: "blur(0px)" } : {}),
           duration,
-          ease: GSAP_EASE.out,
-          stagger:
-            stagger > 0
-              ? { each: stagger, from, grid: "auto" }
-              : undefined,
-          // Clearing the filter afterwards drops the GPU layer the blur forces
-          // the browser to keep around for every revealed element.
-          clearProps: blur ? "filter" : undefined,
-          scrollTrigger: { trigger: el, start, once: true },
+          stagger: stagger > 0 ? stagger : undefined,
+          ease: "power3.out",
+          scrollTrigger: { trigger: el, start, toggleActions: once ? "play none none none" : "play reverse play reverse" },
         }
       );
     }, el);
 
     return () => ctx.revert();
-  }, [y, stagger, duration, start, blur, from]);
+  }, [y, stagger, duration, start, once]);
 
   const Tag = as as React.ElementType;
+  // Start hidden to avoid a flash before GSAP initializes.
   return (
-    <Tag ref={ref} className={className}>
+    <Tag ref={ref} className={className} style={{ opacity: prefersReducedMotion() ? 1 : undefined }}>
       {children}
     </Tag>
   );
 }
 
 /**
- * Headline reveal: words sweep up from behind a clip mask.
- *
- * The mask is what sells it — the words appear to emerge from under the line
- * above rather than fading in mid-air. Each word is its own overflow-hidden
- * box, so line wrapping still happens at word boundaries.
+ * Headline reveal: splits text into words and sweeps them up from behind a
+ * clip mask as the element scrolls in. Purely decorative — the full text is
+ * always present for screen readers via the source string.
  */
 export function TextReveal({
   text,
@@ -137,10 +113,10 @@ export function TextReveal({
           yPercent: 0,
           opacity: 1,
           duration: 0.85,
-          ease: GSAP_EASE.out,
-          stagger: STAGGER.base,
+          ease: "power4.out",
+          stagger: 0.055,
           delay,
-          scrollTrigger: { trigger: el, start, once: true },
+          scrollTrigger: { trigger: el, start },
         }
       );
     }, el);
@@ -150,13 +126,23 @@ export function TextReveal({
 
   const Tag = as as React.ElementType;
   const words = text.split(" ");
+  const occurrences = new Map<string, number>();
+  const keyedWords = words.map((word) => {
+    const occurrence = occurrences.get(word) ?? 0;
+    occurrences.set(word, occurrence + 1);
+    return { word, key: `${word}-${occurrence}` };
+  });
   return (
-    <Tag ref={ref} className={cn("[text-wrap:balance]", className)}>
-      {words.map((w, i) => (
-        <span key={i} className="inline-block overflow-hidden align-bottom">
+    <Tag ref={ref} className={cn("[text-wrap:balance]", className)} aria-label={text}>
+      {keyedWords.map(({ word, key }, index) => (
+        <span
+          key={key}
+          className="inline-block overflow-hidden align-bottom"
+          aria-hidden="true"
+        >
           <span data-word className="inline-block will-change-transform">
-            {w}
-            {i < words.length - 1 ? " " : ""}
+            {word}
+            {index < words.length - 1 ? " " : ""}
           </span>
         </span>
       ))}
@@ -167,9 +153,6 @@ export function TextReveal({
 /**
  * Parallax wrapper — translates its child on the Y axis as it scrolls through
  * the viewport. `speed` > 0 moves slower than scroll (recedes); < 0 faster.
- *
- * Decorative layers only. Parallaxing body copy hurts reading comfort and can
- * trigger motion sickness.
  */
 export function Parallax({
   children,
@@ -202,55 +185,6 @@ export function Parallax({
 
     return () => ctx.revert();
   }, [speed]);
-
-  return (
-    <div ref={ref} className={className}>
-      {children}
-    </div>
-  );
-}
-
-/**
- * Image reveal — the frame wipes open from the bottom while the image inside
- * counter-scales, so the picture looks uncovered rather than zoomed.
- */
-export function ImageReveal({
-  children,
-  className,
-  start = "top 88%",
-}: {
-  children: React.ReactNode;
-  className?: string;
-  start?: string;
-}) {
-  const ref = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    const el = ref.current;
-    if (!el || prefersReducedMotion()) return;
-    registerGsap();
-
-    const inner = el.firstElementChild;
-    if (!inner) return;
-
-    const ctx = gsap.context(() => {
-      gsap
-        .timeline({ scrollTrigger: { trigger: el, start, once: true } })
-        .fromTo(
-          el,
-          { clipPath: "inset(100% 0% 0% 0%)" },
-          { clipPath: "inset(0% 0% 0% 0%)", duration: 1.1, ease: GSAP_EASE.inOut }
-        )
-        .fromTo(
-          inner,
-          { scale: 1.25 },
-          { scale: 1, duration: 1.3, ease: GSAP_EASE.out },
-          0
-        );
-    }, el);
-
-    return () => ctx.revert();
-  }, [start]);
 
   return (
     <div ref={ref} className={className}>

@@ -9,9 +9,6 @@ import { CountUp } from "@/components/bits/count-up";
 import { StatsBarChart } from "@/components/stats/bar-chart";
 import { ContributionHeatmap } from "@/components/stats/heatmap";
 import { ScrollReveal } from "@/components/motion/gsap-reveal";
-import { Aurora } from "@/components/bits/aurora";
-import { Particles } from "@/components/bits/particles";
-import { SpotlightCard } from "@/components/bits/spotlight-card";
 
 const iconFor = (key: string) => socials.find((s) => s.key === key)?.icon;
 
@@ -24,7 +21,7 @@ export function StatsDashboard() {
         {Array.from({ length: 4 }).map((_, i) => (
           <div
             key={i}
-            className="h-64 animate-pulse rounded-2xl border border-border bg-surface-muted/50"
+            className="h-64 rounded-2xl border border-border bg-surface-muted"
           />
         ))}
       </div>
@@ -40,6 +37,7 @@ export function StatsDashboard() {
           The stats services may be temporarily unavailable.
         </p>
         <button
+          type="button"
           onClick={() => refetch()}
           className="mt-4 inline-flex items-center gap-2 rounded-md border border-border-strong px-4 py-2 text-sm font-medium hover:bg-surface-muted"
         >
@@ -53,17 +51,17 @@ export function StatsDashboard() {
     <>
       {/* Aggregate hero number */}
       <ScrollReveal>
-        <div className="grain relative isolate mb-10 flex flex-col items-start gap-1 overflow-hidden rounded-3xl border border-border bg-paper p-8 md:p-10">
-          <Aurora className="opacity-40 dark:opacity-55" amplitude={1.2} blend={0.6} speed={0.5} />
-          <Particles count={180} size={2.6} />
-          <p className="section-index relative z-10 text-accent">
-            Across all platforms
+        <div className="mb-10 flex flex-col items-start gap-2 rounded-2xl border border-border bg-paper p-8 md:p-10">
+          <p className="section-index text-accent">Reported solves</p>
+          <p className="font-display text-6xl font-medium tabular-nums md:text-8xl">
+            {typeof data.totalSolved === "number" ? (
+              <CountUp value={data.totalSolved} suffix="+" />
+            ) : (
+              "—"
+            )}
           </p>
-          <p className="relative z-10 font-display text-6xl font-medium tabular-nums md:text-8xl">
-            <CountUp value={data.totalSolved} suffix="+" />
-          </p>
-          <p className="relative z-10 text-muted-foreground">
-            coding problems solved and counting
+          <p className="text-sm text-muted-foreground">
+            Platform totals may include the same problem more than once.
           </p>
         </div>
       </ScrollReveal>
@@ -99,9 +97,12 @@ export function StatsDashboard() {
         <ScrollReveal className="mb-10 grid gap-6" stagger={0.1}>
           {data.platforms
             .filter((p) => p.heatmap && p.heatmap.days.length > 0)
-            .map((p) => (
-              <div
-                key={p.platform}
+            .map((p) => {
+              const heatmap = p.heatmap;
+              if (!heatmap?.days.length) return null;
+              return (
+                <div
+                  key={p.platform}
                 /*
                   `min-w-0` is load-bearing. A grid item defaults to
                   min-width:auto, meaning it refuses to shrink below its
@@ -119,13 +120,14 @@ export function StatsDashboard() {
                   </h3>
                 </div>
                 <ContributionHeatmap
-                  data={p.heatmap!}
+                  data={heatmap}
                   label={
                     p.platform === "github" ? "contributions" : "submissions"
                   }
                 />
-              </div>
-            ))}
+                </div>
+              );
+            })}
         </ScrollReveal>
       )}
 
@@ -148,6 +150,7 @@ export function StatsDashboard() {
           )}
         </span>
         <button
+          type="button"
           onClick={() => refresh()}
           disabled={isFetching}
           className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 transition-colors hover:bg-surface-muted hover:text-accent disabled:opacity-50"
@@ -174,7 +177,7 @@ function PlatformCard({ stat }: { stat: PlatformStat }) {
   const Icon = iconFor(stat.platform);
 
   return (
-    <SpotlightCard className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-accent sm:p-6">
+    <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-accent sm:p-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           {Icon && (
@@ -249,7 +252,7 @@ function PlatformCard({ stat }: { stat: PlatformStat }) {
           )}
         </>
       )}
-    </SpotlightCard>
+    </article>
   );
 }
 
@@ -292,7 +295,10 @@ function RelativeTime({ iso }: { iso: string }) {
  * that a scraper could not find is skipped instead of shown as zero. Padded to
  * four so the grid never has a hole in it.
  */
-function buildKpis(data: { platforms: PlatformStat[]; totalSolved: number }) {
+function buildKpis(data: {
+  platforms: PlatformStat[];
+  totalSolved: number | null;
+}) {
   const metric = (platform: string, needle: string) => {
     const p = data.platforms.find((x) => x.platform === platform);
     if (!p?.ok) return undefined;
@@ -302,7 +308,11 @@ function buildKpis(data: { platforms: PlatformStat[]; totalSolved: number }) {
   };
 
   const kpis: { label: string; value: number | string; hint?: string }[] = [
-    { label: "Problems solved", value: data.totalSolved, hint: "all platforms" },
+    {
+      label: "Reported solves",
+      value: data.totalSolved ?? "—",
+      hint: data.totalSolved === null ? "live data unavailable" : "platform totals may overlap",
+    },
   ];
 
   const lcRating = metric("leetcode", "contest rating");

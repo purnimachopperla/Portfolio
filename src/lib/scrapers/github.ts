@@ -1,9 +1,9 @@
 import type { Heatmap, PlatformStat } from "@/lib/stats-types";
-import { cachePolicy } from "./cache-policy";
+import { cachePolicy, fetchWithTimeout } from "./cache-policy";
 import { platformUsernames, socials } from "@/lib/data/profile";
 
 const USER = platformUsernames.github;
-const profileUrl = socials.find((s) => s.key === "github")!.url;
+const profileUrl = socials.find((s) => s.key === "github")?.url ?? "";
 
 /**
  * GitHub stats via the public REST API (no key required, 60 req/hr/IP).
@@ -27,11 +27,11 @@ export async function getGithubStats(force = false): Promise<PlatformStat> {
     }
 
     const [userRes, reposRes, heatmap] = await Promise.all([
-      fetch(`https://api.github.com/users/${USER}`, {
+      fetchWithTimeout(`https://api.github.com/users/${USER}`, {
         headers,
         ...cachePolicy(force, 3600),
       }),
-      fetch(
+      fetchWithTimeout(
         `https://api.github.com/users/${USER}/repos?per_page=100&sort=updated`,
         { headers, ...cachePolicy(force, 3600) }
       ),
@@ -108,7 +108,7 @@ export async function getGithubStats(force = false): Promise<PlatformStat> {
  */
 async function getGithubHeatmap(force = false): Promise<Heatmap | undefined> {
   try {
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `https://github.com/users/${USER}/contributions`,
       {
         headers: {

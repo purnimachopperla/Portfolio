@@ -20,7 +20,7 @@ const PRINTED = "__purnima_console_signature__";
 
 // Drawn as a template string rather than generated, so what you read here is
 // exactly what lands in the console.
-const WORDMARK = String.raw`
+const WORDMARK = `
   ██████╗ ██╗   ██╗██████╗ ███╗   ██╗██╗███╗   ███╗ █████╗
   ██╔══██╗██║   ██║██╔══██╗████╗  ██║██║████╗ ████║██╔══██╗
   ██████╔╝██║   ██║██████╔╝██╔██╗ ██║██║██╔████╔██║███████║

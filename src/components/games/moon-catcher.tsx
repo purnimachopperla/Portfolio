@@ -257,7 +257,7 @@ export function MoonCatcher({ className }: { className?: string }) {
           <span className="font-mono tabular-nums">
             Score <span className="font-semibold text-foreground">{score}</span>
           </span>
-          <span className="flex items-center gap-1" aria-label={`${lives} lives left`}>
+          <span role="img" className="flex items-center gap-1" aria-label={`${lives} lives left`}>
             {Array.from({ length: LIVES }).map((_, i) => (
               <span
                 key={i}

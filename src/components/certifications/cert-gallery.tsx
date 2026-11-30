@@ -14,7 +14,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { TiltCard } from "@/components/bits/tilt-card";
-import { GlareHover } from "@/components/bits/glare-hover";
 
 type Filter = "All" | Issuer;
 
@@ -168,18 +167,15 @@ function CertCard({
   const brand = issuerBrand[cert.issuer];
   return (
     <TiltCard className="h-full" max={6}>
-      <GlareHover className="h-full rounded-2xl">
-        <button
+      <button
           type="button"
           onClick={onOpen}
           className="group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border bg-surface text-left transition-all duration-300 hover:border-accent hover:shadow-xl"
         >
-      {/* Cover — real .webp thumbnail with a branded gradient fallback */}
+      {/* Cover — a real certificate preview with a flat issuer-color fallback. */}
       <div
         className="relative flex h-44 items-center justify-center overflow-hidden"
-        style={{
-          backgroundImage: `linear-gradient(135deg, ${brand.from}, ${brand.to})`,
-        }}
+        style={{ backgroundColor: brand.from }}
       >
         <Image
           src={cert.cover}
@@ -188,12 +184,7 @@ function CertCard({
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
         />
-        {/* readability gradient for the issuer label */}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent"
-        />
-        <span className="absolute bottom-3 left-4 text-sm font-semibold text-white drop-shadow">
+<span className="absolute bottom-3 left-4 rounded-sm bg-black/70 px-3 py-2 text-sm font-semibold text-white">
           {cert.issuer}
         </span>
         <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/40 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white backdrop-blur">
@@ -214,7 +205,6 @@ function CertCard({
         </span>
           </div>
         </button>
-      </GlareHover>
     </TiltCard>
   );
 }

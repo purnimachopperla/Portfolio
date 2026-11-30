@@ -51,5 +51,6 @@ export type StatsResponse = {
   /** ISO timestamp of when data was assembled */
   fetchedAt: string;
   /** aggregate: total problems solved across platforms (best-effort) */
-  totalSolved: number;
+  /** null when every upstream profile source failed for this snapshot */
+  totalSolved: number | null;
 };

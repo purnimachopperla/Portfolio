@@ -1,9 +1,8 @@
 import type { PlatformStat } from "@/lib/stats-types";
-import { cachePolicy } from "./cache-policy";
-import { platformUsernames, socials } from "@/lib/data/profile";
+import { cachePolicy, fetchWithTimeout } from "./cache-policy";
+import { socials } from "@/lib/data/profile";
 
-const USER = platformUsernames.codechef;
-const profileUrl = socials.find((s) => s.key === "codechef")!.url;
+const profileUrl = socials.find((s) => s.key === "codechef")?.url ?? "";
 
 /**
  * CodeChef has no official public API. We fetch the profile HTML and parse
@@ -19,7 +18,7 @@ export async function getCodechefStats(force = false): Promise<PlatformStat> {
   };
 
   try {
-    const res = await fetch(profileUrl, {
+    const res = await fetchWithTimeout(profileUrl, {
       headers: {
         "User-Agent": "Mozilla/5.0 (compatible; purnima-portfolio/1.0)",
       },

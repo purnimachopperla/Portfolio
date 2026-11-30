@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,10 +21,20 @@ export function TiltCard({
   const px = useMotionValue(0.5);
   const py = useMotionValue(0.5);
 
-  const rotateX = useSpring(useTransform(py, [0, 1], [max, -max]), SPRING.soft);
-  const rotateY = useSpring(useTransform(px, [0, 1], [-max, max]), SPRING.soft);
+  const rotateX = useSpring(useTransform(py, [0, 1], [max, -max]), {
+    stiffness: 200,
+    damping: 20,
+  });
+  const rotateY = useSpring(useTransform(px, [0, 1], [-max, max]), {
+    stiffness: 200,
+    damping: 20,
+  });
 
   const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      window.matchMedia("(hover: none)").matches
+    ) return;
     const el = ref.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();

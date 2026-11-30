@@ -1,4 +1,4 @@
-import * as React from "react";
+import type * as React from "react";
 
 /**
  * Brand glyphs (this lucide version ships no brand icons). Paths are the

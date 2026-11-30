@@ -21,42 +21,35 @@
   --muted-foreground: #6b625b; /* secondary text */
   --faint: #a8a099; /* placeholders, hints */
 
-  /* Brand accent — warm amber/coral */
-  --accent: #f97316;
-  --accent-hover: #ea6407;
-  --accent-soft: #fdecd8; /* accent-tinted fill */
+  /* A single print-inspired vermilion accent. */
+  --accent: #c64c2b;
+  --accent-hover: #a93b20;
+  --accent-soft: #f1e3da;
   --accent-foreground: #ffffff; /* text on accent */
 
   /* Lines */
   --border: #e7ddd0;
   --border-strong: #d8cbb8;
-  --ring: #f97316;
+  --ring: #c64c2b;
 
   /* Feedback */
   --success: #16a34a;
   --danger: #dc2626;
 
   /* Charts (validated for CVD + contrast on the light surface) */
-  --chart-1: #ea580c;
+  --chart-1: #c64c2b;
   --chart-grid: #e7ddd0;
 
   /* Radii */
   --radius: 0.875rem;
 
-  /* Typography.
-
-     These are deliberately NOT named --font-sans / --font-mono / --font-display.
-     Those three names are also Tailwind theme keys, and the @theme block below
-     maps theme keys onto these. Using the same name on both sides produces
-     `--font-sans: var(--font-sans)` in :root — a self-reference, which CSS
-     resolves to the guaranteed-invalid value. The result is silent: every font
-     falls back to the browser default while the real families load fine and go
-     unused. Keep the `-stack` suffix. */
-  --font-sans-stack: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+  /* Typography */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono-stack: var(--font-jetbrains), ui-monospace, "SF Mono", "Cascadia Code",
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", "Cascadia Code",
     "Roboto Mono", Menlo, Consolas, monospace;
-  --font-display-stack: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-display: var(--font-nunito), var(--font-inter), ui-sans-serif, system-ui,
+    sans-serif;
 }
 
 .dark {
@@ -69,17 +62,17 @@
   --muted-foreground: #b3a89d;
   --faint: #6f655c;
 
-  --accent: #fb923c; /* slightly brighter for dark contrast */
-  --accent-hover: #fdba74;
-  --accent-soft: #3a2a1a;
-  --accent-foreground: #1a1310;
+  --accent: #e58a68;
+  --accent-hover: #f0a58a;
+  --accent-soft: #3b2822;
+  --accent-foreground: #171311;
 
   --border: #322b26;
   --border-strong: #423a33;
-  --ring: #fb923c;
+  --ring: #e58a68;
 
   /* Charts (validated for the dark surface) */
-  --chart-1: #e2670f;
+  --chart-1: #e58a68;
   --chart-grid: #322b26;
 }
 
@@ -107,9 +100,9 @@
   --radius-md: calc(var(--radius) - 0.25rem);
   --radius-sm: calc(var(--radius) - 0.5rem);
 
-  --font-sans: var(--font-sans-stack);
-  --font-mono: var(--font-mono-stack);
-  --font-display: var(--font-display-stack);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-display: var(--font-display);
 }
 
 @layer base {
@@ -118,20 +111,13 @@
   }
 
   html {
-    /* Smooth scrolling is Lenis' job (see SmoothScroll). Declaring it here as
-       well fights Lenis for the same scroll position and makes Next warn about
-       route-transition scroll restoration. Native `auto` is also the correct
-       fallback when JS is unavailable or motion is reduced. */
     -webkit-text-size-adjust: 100%;
   }
 
   body {
-    /* Oversized display type and parallax layers can push past the viewport;
-       clip rather than scroll so no page ever gains a horizontal scrollbar. */
-    overflow-x: clip;
     background-color: var(--background);
     color: var(--foreground);
-    font-family: var(--font-sans-stack);
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -160,23 +146,12 @@
 }
 
 @layer components {
-  /* Warm wash used behind hero / feature sections. Kept subtle — the grain
-     and type do the heavy lifting, not gradient blobs. */
+  /* Quiet paper surface for editorial sections. */
   .bg-paper {
-    background-image: radial-gradient(
-        1100px 520px at 92% -12%,
-        var(--accent-soft),
-        transparent 62%
-      ),
-      radial-gradient(
-        820px 460px at -8% 4%,
-        color-mix(in oklab, var(--accent) 9%, transparent),
-        transparent 58%
-      );
+    background-color: var(--surface-muted);
   }
 
-  /* Fine film grain — a hallmark of art-directed sites; reads as intentional
-     texture rather than a generated gradient. Layered above backgrounds. */
+  /* Fine film grain adds a restrained print texture over flat surfaces. */
   .grain::before {
     content: "";
     position: absolute;
@@ -190,9 +165,9 @@
     opacity: 0.06;
   }
 
-  /* Display type — the editorial serif voice for large headings. */
+  /* Rounded geometric display type inspired by the supplied reference. */
   .font-display {
-    font-family: var(--font-display-stack);
+    font-family: var(--font-display);
     font-optical-sizing: auto;
     letter-spacing: -0.015em;
     font-weight: 480;
@@ -200,7 +175,7 @@
 
   /* Hairline label used to number/mark sections editorially. */
   .section-index {
-    font-family: var(--font-mono-stack);
+    font-family: var(--font-mono);
     font-size: 0.75rem;
     letter-spacing: 0.22em;
     text-transform: uppercase;
@@ -217,178 +192,96 @@
     width: 100%;
     max-width: 72rem;
     margin-inline: auto;
-    padding-left: max(1.25rem, env(safe-area-inset-left));
-    padding-right: max(1.25rem, env(safe-area-inset-right));
+    padding-inline: 1.5rem;
   }
 
   .container-wide {
     width: 100%;
     max-width: 84rem;
     margin-inline: auto;
-    padding-left: max(1.25rem, env(safe-area-inset-left));
-    padding-right: max(1.25rem, env(safe-area-inset-right));
+    padding-inline: 1.5rem;
   }
 
   @media (min-width: 768px) {
     .container-page,
     .container-wide {
-      padding-left: max(2rem, env(safe-area-inset-left));
-      padding-right: max(2rem, env(safe-area-inset-right));
+      padding-inline: 2rem;
     }
-  }
-
-  /* Safe-area helpers for fixed controls. With viewport-fit=cover the page
-     extends under the notch and the home indicator, so anything pinned to an
-     edge has to add the inset itself or it sits under system UI. The max()
-     keeps the normal offset on devices where the inset is 0. */
-  .safe-b {
-    bottom: max(1.25rem, env(safe-area-inset-bottom));
-  }
-  .safe-r {
-    right: max(1.25rem, env(safe-area-inset-right));
-  }
-  .safe-l {
-    left: max(1.25rem, env(safe-area-inset-left));
-  }
-
-  /* Glass panel used over the aurora/dot-grid layers. Kept at a high enough
-     surface opacity that body text on top still clears 4.5:1. */
-  .glass {
-    background-color: color-mix(in oklab, var(--surface) 78%, transparent);
-    backdrop-filter: blur(14px) saturate(1.3);
-    border: 1px solid color-mix(in oklab, var(--border) 85%, transparent);
-  }
-
-  /* Hairline hover underline that grows from the left. */
-  .link-underline {
-    background-image: linear-gradient(var(--accent), var(--accent));
-    background-repeat: no-repeat;
-    background-position: 0 100%;
-    background-size: 0% 1.5px;
-    transition: background-size 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .link-underline:hover,
-  .link-underline:focus-visible {
-    background-size: 100% 1.5px;
-  }
-
-  /* Vertical fade used to soften the top/bottom of kinetic type bands. */
-  .mask-fade-y {
-    mask-image: linear-gradient(180deg, transparent, black 18%, black 82%, transparent);
-  }
-
-  /* Animated conic ring used behind avatars / accent nodes. */
-  .conic-ring {
-    background: conic-gradient(
-      from 0deg,
-      var(--accent),
-      color-mix(in oklab, var(--accent) 30%, transparent),
-      var(--accent)
-    );
-  }
+}
 }
 
-/* ---- Keyframes used by the reactbits-style components ---- */
-@keyframes gradient-pan {
-  to {
-    background-position: 200% center;
-  }
-}
-
-@keyframes shine {
-  to {
-    background-position: -200% 0;
-  }
-}
-
+/* ---- Keyframes used by the React Bits inspired components ---- */
 @keyframes marquee {
   from {
     transform: translateX(0);
   }
   to {
-    transform: translateX(-100%);
+    transform: translateX(-50%);
   }
 }
 
-@keyframes float-slow {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-12px);
-  }
+/* React Bits TextLoop: clip the oversized SVG around its moving type path. */
+.text-loop {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
 }
 
-@keyframes blob {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-  }
-  33% {
-    transform: translate(24px, -18px) scale(1.06);
-  }
-  66% {
-    transform: translate(-18px, 12px) scale(0.96);
-  }
+.text-loop--draggable {
+  cursor: grab;
+  touch-action: pan-y;
 }
 
-/* Route arrival. Transform only, never opacity: a stalled or never-started
-   animation must still leave the page fully readable. `both` holds the start
-   offset during any delay and the end state afterwards. */
-@keyframes page-enter {
-  from {
-    transform: translate3d(0, 14px, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
+.text-loop-svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
-.page-enter {
-  animation: page-enter 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+.text-loop-text {
+  user-select: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .page-enter {
-    animation: none;
-  }
+.text-loop-measure {
+  visibility: hidden;
+  pointer-events: none;
 }
 
-@keyframes star-move-top {
-  0% {
-    transform: translate(0%, 0%);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(100%, 0%);
-    opacity: 0;
-  }
+.text-loop--editorial {
+  height: clamp(88px, 11vw, 144px);
 }
 
-@keyframes star-move-bottom {
-  0% {
-    transform: translate(0%, 0%);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-100%, 0%);
-    opacity: 0;
-  }
+.text-loop--editorial .text-loop-svg {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
 }
 
-@keyframes aurora-drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(3%, -4%, 0) scale(1.08);
-  }
+/* React Bits GlowCursor draws on a non-interactive canvas; the system pointer
+   remains in place and every control stays available underneath it. */
+.glow-cursor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 
-@keyframes spin-slow {
-  to {
-    transform: rotate(360deg);
-  }
+.glow-cursor__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.glow-cursor__content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
 }
 
 /* Respect reduced-motion preferences globally */

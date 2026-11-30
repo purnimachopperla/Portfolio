@@ -18,7 +18,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
 
     const lenis = new Lenis({
       duration: 1.05,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      easing: (t) => Math.min(1, 1.001 - 2 ** (-10 * t)),
       smoothWheel: true,
       touchMultiplier: 1.6,
     });
@@ -28,7 +28,6 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
 
     const raf = (time: number) => lenis.raf(time * 1000); // gsap secs → Lenis ms
     gsap.ticker.add(raf);
-    gsap.ticker.lagSmoothing(0);
 
     // Refresh once the first paint settles (fonts/images shift layout).
     const refresh = () => ScrollTrigger.refresh();
@@ -39,6 +38,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       window.clearTimeout(t);
       window.removeEventListener("load", refresh);
       gsap.ticker.remove(raf);
+      lenis.off("scroll", ScrollTrigger.update);
       lenis.destroy();
     };
   }, []);

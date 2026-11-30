@@ -95,11 +95,6 @@ export default async function Image() {
           justifyContent: "space-between",
           padding: "72px 80px",
           backgroundColor: "#faf7f2",
-          // Satori's radial-gradient support is poor — it renders the warm
-          // washes from the site as muddy grey. A linear gradient it handles
-          // correctly, so the card uses that plus a solid accent rule.
-          backgroundImage:
-            "linear-gradient(135deg, #faf7f2 0%, #fdecd8 55%, #fde3dd 100%)",
           position: "relative",
         }}
       >
@@ -111,7 +106,7 @@ export default async function Image() {
             width: "100%",
             height: 10,
             display: "flex",
-            backgroundImage: "linear-gradient(90deg, #ea580c, #fb7185)",
+            backgroundColor: "#c64c2b",
           }}
         />
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>

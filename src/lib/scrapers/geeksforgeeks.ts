@@ -1,9 +1,8 @@
 import type { PlatformStat } from "@/lib/stats-types";
-import { cachePolicy } from "./cache-policy";
-import { platformUsernames, socials } from "@/lib/data/profile";
+import { cachePolicy, fetchWithTimeout } from "./cache-policy";
+import { socials } from "@/lib/data/profile";
 
-const USER = platformUsernames.geeksforgeeks;
-const profileUrl = socials.find((s) => s.key === "geeksforgeeks")!.url;
+const profileUrl = socials.find((s) => s.key === "geeksforgeeks")?.url ?? "";
 
 /**
  * GeeksforGeeks profile scrape (best-effort). GFG renders much of the profile
@@ -19,7 +18,7 @@ export async function getGfgStats(force = false): Promise<PlatformStat> {
   };
 
   try {
-    const res = await fetch(profileUrl, {
+    const res = await fetchWithTimeout(profileUrl, {
       headers: {
         "User-Agent": "Mozilla/5.0 (compatible; purnima-portfolio/1.0)",
       },

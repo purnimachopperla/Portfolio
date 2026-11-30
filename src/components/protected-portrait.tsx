@@ -144,6 +144,7 @@ export function ProtectedPortrait({
   };
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: These handlers only block context-menu and drag copying of the protected portrait.
     <div
       ref={hostRef}
       className={cn("relative h-full w-full select-none", className)}
@@ -168,10 +169,7 @@ export function ProtectedPortrait({
       {status !== "ready" && (
         <div
           aria-hidden
-          className={cn(
-            "absolute inset-0 bg-surface-muted",
-            status === "loading" && "motion-safe:animate-pulse"
-          )}
+          className="absolute inset-0 bg-surface-muted"
         />
       )}
 

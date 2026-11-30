@@ -16,3 +16,13 @@ export function cachePolicy(force: boolean, seconds: number): RequestInit {
     ? { cache: "no-store" }
     : { next: { revalidate: seconds } };
 }
+
+
+/** Bound third-party response latency; AbortSignal stays active while the body streams. */
+export function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  timeoutMs = 8_000
+): Promise<Response> {
+  return fetch(input, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+}

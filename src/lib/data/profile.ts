@@ -6,7 +6,7 @@
  * The contact email is routed through the contact form, not shown as a raw mailto.
  */
 
-import * as React from "react";
+import type * as React from "react";
 import { Code2, Trophy, Terminal, BrainCircuit } from "lucide-react";
 import {
   GithubIcon,

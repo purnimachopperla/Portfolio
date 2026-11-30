@@ -1,17 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Fraunces } from "next/font/google";
+import { Inter, JetBrains_Mono, Nunito_Sans } from "next/font/google";
 import "./globals.css";
 import { siteConfig } from "@/lib/site";
 import { Providers } from "@/components/providers";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
-import { ChatWidget } from "@/components/chat/chat-widget";
+import { ChatLoader } from "@/components/chat/chat-loader";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { PageTransition } from "@/components/motion/page-transition";
-import { ClickSpark } from "@/components/bits/click-spark";
 import { ScrollProgress } from "@/components/bits/scroll-progress";
 import { ConsoleSignature } from "@/components/console-signature";
 import { ResumeModal } from "@/components/resume-modal";
+import { profile, socials, skillGroups } from "@/lib/data/profile";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -25,13 +25,10 @@ const jetbrains = JetBrains_Mono({
   display: "swap",
 });
 
-// Editorial display serif — used for large headings to give the site a
-// distinctive, art-directed voice instead of an all-sans template look.
-const fraunces = Fraunces({
+const nunito = Nunito_Sans({
   subsets: ["latin"],
-  variable: "--font-fraunces",
+  variable: "--font-nunito",
   display: "swap",
-  axes: ["opsz", "SOFT", "WONK"],
 });
 
 export const metadata: Metadata = {
@@ -41,6 +38,7 @@ export const metadata: Metadata = {
     template: `%s · ${siteConfig.name}`,
   },
   description: siteConfig.description,
+  alternates: { canonical: "/" },
   keywords: [
     "Chopperla Purnima",
     "portfolio",
@@ -61,28 +59,27 @@ export const metadata: Metadata = {
     siteName: siteConfig.name,
     title: `${siteConfig.name} — ${siteConfig.role}`,
     description: siteConfig.description,
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `Portfolio of ${siteConfig.name}` }],
   },
   twitter: {
     card: "summary_large_image",
     title: `${siteConfig.name} — ${siteConfig.role}`,
     description: siteConfig.description,
+    images: ["/twitter-image"],
   },
-  robots: {
-    index: true,
-    follow: true,
+  other: {
+    "geo.region": "IN-AP",
+    "geo.placename": "Andhra Pradesh, India",
   },
+  robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  // Deliberately no maximumScale/userScalable: pinch-zoom is an accessibility
-  // feature, and disabling it is the single most common mobile a11y failure.
-  // viewportFit "cover" lets the page use the full screen on notched phones —
-  // the fixed controls pad themselves with env(safe-area-inset-*) to match.
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf7f2" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f2eb" },
     { media: "(prefers-color-scheme: dark)", color: "#14110f" },
   ],
 };
@@ -90,18 +87,33 @@ export const viewport: Viewport = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const personJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "@id": `${siteConfig.url}/#person`,
+    name: profile.name,
+    url: siteConfig.url,
+    jobTitle: "Information Technology Undergraduate and Web Developer",
+    description: siteConfig.description,
+    address: {
+      "@type": "PostalAddress",
+      addressRegion: "Andhra Pradesh",
+      addressCountry: "IN",
+    },
+    sameAs: socials.map((social) => social.url),
+    knowsAbout: skillGroups.flatMap((group) => group.items),
+  };
+
   return (
-    /* The font variables go on <html>, not <body>. The font stacks in
-       globals.css are declared on :root, and a custom property can only
-       substitute values visible at the element where the declaration lives —
-       from :root, a --font-* set on <body> is invisible, so every stack
-       collapsed to the browser default while the real faces loaded unused. */
     <html
-      lang="en"
+      lang="en-IN"
       suppressHydrationWarning
-      className={`${inter.variable} ${jetbrains.variable} ${fraunces.variable}`}
+      className={`${inter.variable} ${jetbrains.variable} ${nunito.variable}`}
     >
       <body>
+        <script type="application/ld+json">
+          {JSON.stringify(personJsonLd).replace(/</g, "\\u003c")}
+        </script>
         <Providers>
           <a
             href="#main"
@@ -116,10 +128,7 @@ export default function RootLayout({
             </main>
             <Footer />
           </SmoothScroll>
-          <ChatWidget />
-          {/* Decorative click feedback. Fine-pointer only and a no-op under
-              prefers-reduced-motion. */}
-          <ClickSpark />
+          <ChatLoader />
           <ScrollProgress />
           <ConsoleSignature />
           <ResumeModal />

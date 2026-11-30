@@ -41,7 +41,7 @@ export const TILE_COUNT = GRID.cols * GRID.rows;
  * and the result is stable across deploys so caches stay valid.
  */
 function mulberry32(seed: number) {
-  return function () {
+  return () => {
     seed |= 0;
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);

@@ -1,11 +1,11 @@
 "use client";
 
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Infinite marquee (reactbits-style). Duplicates its children so the scroll
- * loops seamlessly. Pauses on hover.
+ * Infinite marquee (React Bits inspired). A single, duplicated track keeps
+ * the loop seamless and pauses on hover. Its content remains readable without JS.
  */
 export function Marquee({
   children,
@@ -21,24 +21,20 @@ export function Marquee({
 }) {
   return (
     <div
-      className={cn(
-        "group relative flex overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]",
-        className
-      )}
+      className={cn("group overflow-hidden", className)}
     >
-      {[0, 1].map((i) => (
-        <div
-          key={i}
-          aria-hidden={i === 1}
-          className="flex shrink-0 items-center gap-4 pr-4 group-hover:[animation-play-state:paused]"
-          style={{
-            animation: `marquee ${speed}s linear infinite`,
-            animationDirection: reverse ? "reverse" : "normal",
-          }}
-        >
+      <div
+        className="flex w-max items-center group-hover:[animation-play-state:paused] motion-reduce:animate-none"
+        style={{
+          animation: `marquee ${speed}s linear infinite`,
+          animationDirection: reverse ? "reverse" : "normal",
+        }}
+      >
+        <div className="flex shrink-0 items-center gap-4 pr-4">{children}</div>
+        <div aria-hidden="true" className="flex shrink-0 items-center gap-4 pr-4">
           {children}
         </div>
-      ))}
+      </div>
     </div>
   );
 }

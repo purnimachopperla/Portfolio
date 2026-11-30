@@ -1,9 +1,9 @@
 import type { Heatmap, PlatformStat } from "@/lib/stats-types";
-import { cachePolicy } from "./cache-policy";
+import { cachePolicy, fetchWithTimeout } from "./cache-policy";
 import { platformUsernames, socials } from "@/lib/data/profile";
 
 const USER = platformUsernames.leetcode;
-const profileUrl = socials.find((s) => s.key === "leetcode")!.url;
+const profileUrl = socials.find((s) => s.key === "leetcode")?.url ?? "";
 
 const QUERY = `
 query userProblems($username: String!) {
@@ -39,7 +39,7 @@ export async function getLeetcodeStats(force = false): Promise<PlatformStat> {
   };
 
   try {
-    const res = await fetch("https://leetcode.com/graphql", {
+    const res = await fetchWithTimeout("https://leetcode.com/graphql", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

@@ -2,15 +2,10 @@ import type { Metadata } from "next";
 import { ProtectedPortrait } from "@/components/protected-portrait";
 import { GraduationCap, MapPin } from "lucide-react";
 import { Section, SectionHeading } from "@/components/layout/section";
-import { ScrollReveal, ImageReveal, Parallax } from "@/components/motion/gsap-reveal";
+import { ScrollReveal, Parallax } from "@/components/motion/gsap-reveal";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Aurora } from "@/components/bits/aurora";
-import { ProfileCard } from "@/components/bits/profile-card";
-import { DecryptedText } from "@/components/bits/decrypted-text";
-import { SpotlightCard } from "@/components/bits/spotlight-card";
 import { VariableProximity } from "@/components/bits/variable-proximity";
-import { Particles } from "@/components/bits/particles";
 import {
   profile,
   education,
@@ -19,6 +14,7 @@ import {
 } from "@/lib/data/profile";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/about" },
   title: "About",
   description:
     "Education timeline, interests, and skills of Chopperla Purnima — B.Tech IT student and web developer.",
@@ -28,9 +24,7 @@ export default function AboutPage() {
   return (
     <>
       {/* Intro — editorial two-column with portrait */}
-      <Section className="grain relative isolate overflow-hidden bg-paper pb-10">
-        <Aurora className="opacity-35 dark:opacity-50" amplitude={0.8} blend={0.55} speed={0.6} />
-        <Particles count={160} size={2.8} />
+      <Section className="relative overflow-hidden bg-paper pb-10">
         <div className="container-page relative z-10 grid items-center gap-12 lg:grid-cols-[1.35fr_0.65fr]">
           <div>
             <ScrollReveal>
@@ -57,7 +51,7 @@ export default function AboutPage() {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <GraduationCap className="size-4 text-accent" /> CGPA{" "}
-                <DecryptedText text={`${profile.cgpa} / 10`} className="text-foreground" />
+                <span className="text-foreground">{profile.cgpa} / 10</span>
               </span>
             </ScrollReveal>
           </div>
@@ -65,11 +59,9 @@ export default function AboutPage() {
           {/* Portrait */}
           <ScrollReveal className="mx-auto w-full max-w-[14rem] sm:max-w-xs">
             <Parallax speed={-0.08}>
-              <ImageReveal className="overflow-hidden rounded-[2rem]">
-              <ProfileCard className="relative aspect-[1140/1380] overflow-hidden rounded-[2rem] border border-border bg-surface shadow-2xl">
+              <div className="aspect-[1140/1380] overflow-hidden rounded-2xl border border-border bg-surface shadow-xl">
                 <ProtectedPortrait alt={`Portrait of ${profile.name}`} />
-              </ProfileCard>
-              </ImageReveal>
+              </div>
             </Parallax>
           </ScrollReveal>
         </div>
@@ -115,11 +107,7 @@ export default function AboutPage() {
           {interests.map((it) => {
             const Icon = it.icon;
             return (
-              <SpotlightCard
-                key={it.title}
-                className="h-full rounded-2xl border border-border transition-colors hover:border-accent"
-              >
-                <div className="p-6">
+              <Card key={it.title} className="h-full p-6">
                   <span className="inline-flex size-11 items-center justify-center rounded-xl bg-accent-soft text-accent">
                     <Icon className="size-5" />
                   </span>
@@ -129,8 +117,7 @@ export default function AboutPage() {
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                     {it.description}
                   </p>
-                </div>
-              </SpotlightCard>
+              </Card>
             );
           })}
         </ScrollReveal>

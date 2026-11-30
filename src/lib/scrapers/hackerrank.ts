@@ -1,9 +1,9 @@
 import type { PlatformStat } from "@/lib/stats-types";
-import { cachePolicy } from "./cache-policy";
+import { cachePolicy, fetchWithTimeout } from "./cache-policy";
 import { platformUsernames, socials } from "@/lib/data/profile";
 
 const USER = platformUsernames.hackerrank;
-const profileUrl = socials.find((s) => s.key === "hackerrank")!.url;
+const profileUrl = socials.find((s) => s.key === "hackerrank")?.url ?? "";
 
 /**
  * HackerRank exposes a semi-public REST endpoint for badges on profiles.
@@ -18,7 +18,7 @@ export async function getHackerrankStats(force = false): Promise<PlatformStat> {
   };
 
   try {
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `https://www.hackerrank.com/rest/hackers/${USER}/badges`,
       {
         headers: {

@@ -18,7 +18,7 @@ import { Logo } from "@/components/brand/logo";
  * can leak internals; React's `digest` is the server-side correlation id and
  * is the only safe thing to surface.
  */
-export default function Error({
+export default function ErrorBoundary({
   error,
   reset,
 }: {

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { siteConfig } from "@/lib/site";
+import { readJson } from "@/lib/read-json";
 
 export const runtime = "nodejs";
 
@@ -12,17 +13,21 @@ export const runtime = "nodejs";
  * isn't exploitable here, but stripping it costs nothing and keeps the field
  * safe if the transport is ever swapped for raw SMTP.
  */
-const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F]/g;
-/** The same set, but keeping newlines, for multi-line prose. */
-const CONTROL_CHARS_KEEP_NEWLINES =
-  /[\u0000-\u0009\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
+const stripControlCharacters = (value: string, keepNewlines = false) =>
+  Array.from(value)
+    .filter((character) => {
+      const code = character.charCodeAt(0);
+      return !(
+        code <= 0x1f && !(keepNewlines && code === 0x0a) ||
+        (code >= 0x7f && code <= 0x9f)
+      );
+    })
+    .join("");
 
 const singleLine = (max: number) =>
   z
     .string()
-    .transform((v) =>
-      v.replace(CONTROL_CHARS, " ").replace(/\s+/g, " ").trim()
-    )
+    .transform((value) => stripControlCharacters(value).replace(/\s+/g, " ").trim())
     .pipe(z.string().min(1).max(max));
 
 const schema = z.object({
@@ -36,7 +41,7 @@ const schema = z.object({
   subject: singleLine(150),
   message: z
     .string()
-    .transform((v) => v.replace(CONTROL_CHARS_KEEP_NEWLINES, "").trim())
+    .transform((value) => stripControlCharacters(value, true).trim())
     .pipe(z.string().min(10, "Please write a little more").max(5000)),
   // Honeypot — must be empty.
   company: z.string().optional(),
@@ -59,14 +64,15 @@ export async function POST(req: Request) {
     );
   }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  const body = await readJson(req, 32_000);
+  if (!body.ok) {
+    return NextResponse.json(
+      { error: body.status === 413 ? "The message is too large." : "Invalid request." },
+      { status: body.status }
+    );
   }
 
-  const parsed = schema.safeParse(body);
+  const parsed = schema.safeParse(body.value);
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message || "Invalid input." },
@@ -87,18 +93,12 @@ export async function POST(req: Request) {
   const senderName = process.env.BREVO_SENDER_NAME || siteConfig.name;
   const toEmail = process.env.CONTACT_TO_EMAIL;
 
-  // Graceful fallback: if email isn't configured, log server-side and
-  // still confirm to the user (so local dev works without keys).
+  // Do not report successful delivery when the mail provider is missing.
   if (!apiKey || !senderEmail || !toEmail) {
-    console.warn(
-      "[contact] Brevo not configured — message received but not emailed:",
-      { name, email, subject }
+    return NextResponse.json(
+      { error: "The contact form is temporarily unavailable. Please use a social link instead." },
+      { status: 503 }
     );
-    return NextResponse.json({
-      ok: true,
-      message:
-        "Thanks! Your message was received. (Email delivery isn't configured yet.)",
-    });
   }
 
   const sender = { email: senderEmail, name: senderName };
@@ -190,6 +190,7 @@ async function sendBrevo(
         Accept: "application/json",
       },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
@@ -206,9 +207,14 @@ function firstName(name: string): string {
 }
 
 function esc(s: string): string {
-  return s.replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!)
-  );
+  const entities: Record<string, string> = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  };
+  return s.replace(/[&<>"']/g, (character) => entities[character] ?? character);
 }
 
 // --- Brand tokens (inline — email clients ignore <style>/external CSS) ---
@@ -293,5 +299,5 @@ function renderVisitorEmail(d: {
 }
 
 function clip(s: string, n: number): string {
-  return s.length > n ? s.slice(0, n).trimEnd() + "…" : s;
+  return s.length > n ? `${s.slice(0, n).trimEnd()}…` : s;
 }
